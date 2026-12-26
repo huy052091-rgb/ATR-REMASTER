@@ -1,3 +1,4 @@
+import { version } from '../package.json'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useBatch } from './batch/useBatch'
 import { BatchView } from './components/BatchView'
@@ -81,7 +82,7 @@ export function App() {
       {error && <p role="alert" className="rounded-lg border border-peak/60 bg-peak/15 px-4 py-2 text-sm">{t.errors[error]}</p>}
       <View dragging={dragging} onPick={pick} />
       {/* New tabs, so reading them does not close the open song. */}
-      <footer className="flex justify-center gap-5 text-xs leading-4 text-zinc-400">
+      <footer className="relative flex justify-center gap-5 text-xs leading-4 text-zinc-400">
         {(['privacy', 'terms'] as const).map((page) => (
           <a
             key={page} href={`./${page}.html${language === 'vi' ? '#vi' : ''}`} target="_blank" rel="noopener"
@@ -90,6 +91,7 @@ export function App() {
             {t[page]}
           </a>
         ))}
+        <span className="num absolute right-1 max-sm:py-2">v{version}</span>
       </footer>
       {/* On a desktop the player's messages sit over the spectrum, clear of the measured result. */}
       <div className={`fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex w-[min(25rem,calc(100vw-2rem))] flex-col gap-2 ${view === 'single' ? 'lg:top-16 lg:bottom-auto' : ''}`}>

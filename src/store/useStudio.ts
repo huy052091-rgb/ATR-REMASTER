@@ -7,6 +7,7 @@ import { PRESETS, type MasterSettings } from '../audio/presets'
 import { downloadBlob } from '../download'
 import { errorCode } from '../errors'
 import type { ErrorCode } from '../i18n/translations'
+import { stackSettings } from '../presets/stack'
 import { settingsOf } from '../presets/usePresets'
 import type { Upload } from './useDrive'
 import { usePromo } from './usePromo'
@@ -27,8 +28,13 @@ interface StudioState {
   mode: AbMode
   match: boolean
   volume: number
-  /** A built-in id, or the key of an imported preset. */
-  presetId: string
+  /**
+   * Stacked presets, base first: built-in ids and keys of imported presets.
+   * Empty until the listener picks one, which means the default preset.
+   */
+  presetIds: readonly string[]
+  /** What the stacked presets give, before any slider is moved. */
+  presetSettings: MasterSettings
   settings: MasterSettings
   format: ExportFormat
   dry: AnalysisResult | null
@@ -43,7 +49,12 @@ interface StudioState {
   setMode(mode: AbMode): void
   setMatch(match: boolean): void
   setVolume(volume: number): void
-  choosePreset(id: string): void
+  /** Adds a preset to the stack, or takes it out. */
+  togglePreset(id: string): void
+  /** Back to the default preset, dropping slider changes too. */
+  resetPresets(): void
+  /** Applies the stack again, after the presets in it have changed. */
+  refreshPresets(): void
   resetSetting(key: keyof MasterSettings): void
   changeSetting(key: keyof MasterSettings, value: number): void
   setFormat(format: ExportFormat): void
@@ -94,6 +105,13 @@ export const useStudio = create<StudioState>()((set, get) => {
     measureTimer = setTimeout(() => void measure(), delay)
   }
 
+  function stackPresets(presetIds: readonly string[]): void {
+    const [base = PRESETS[0].id, ...layers] = presetIds
+    const presetSettings = stackSettings([settingsOf(base), ...layers.map((id) => settingsOf(id))])
+    set({ presetIds, presetSettings })
+    applySettings(presetSettings, 0)
+  }
+
   return {
     view: 'single',
     status: 'empty',
@@ -105,7 +123,8 @@ export const useStudio = create<StudioState>()((set, get) => {
     mode: 'wet',
     match: true,
     volume: 0.9,
-    presetId: PRESETS[0].id,
+    presetIds: [],
+    presetSettings: PRESETS[0].settings,
     settings: PRESETS[0].settings,
     format: 'wav24',
     dry: null,
@@ -197,13 +216,21 @@ export const useStudio = create<StudioState>()((set, get) => {
       set({ volume })
     },
 
-    choosePreset(id) {
-      set({ presetId: id })
-      applySettings(settingsOf(id), 0)
+    togglePreset(id) {
+      const { presetIds } = get()
+      stackPresets(presetIds.includes(id) ? presetIds.filter((other) => other !== id) : [...presetIds, id])
+    },
+
+    resetPresets() {
+      stackPresets([])
+    },
+
+    refreshPresets() {
+      stackPresets(get().presetIds)
     },
 
     resetSetting(key) {
-      get().changeSetting(key, settingsOf(get().presetId)[key])
+      get().changeSetting(key, get().presetSettings[key])
     },
 
     changeSetting(key, value) {

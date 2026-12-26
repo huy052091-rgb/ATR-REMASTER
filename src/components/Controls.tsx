@@ -1,7 +1,6 @@
 import { HUMANIZE_ON } from '../audio/humanize'
 import { LIMITS, type MasterSettings } from '../audio/presets'
 import { useI18n } from '../i18n/useLanguage'
-import { settingsOf } from '../presets/usePresets'
 import { useStudio } from '../store/useStudio'
 import { Fader } from './Fader'
 import { Icon } from './Icon'
@@ -33,7 +32,7 @@ const CONTROLS: Control[] = [
 function HumanizeVocal() {
   const { t } = useI18n()
   const value = useStudio((s) => s.settings.humanizeVocal)
-  const presetId = useStudio((s) => s.presetId)
+  const defaultValue = useStudio((s) => s.presetSettings.humanizeVocal)
   const { changeSetting, resetSetting } = useStudio.getState()
   const on = value > 0
   const set = (next: number) => changeSetting('humanizeVocal', next)
@@ -56,7 +55,7 @@ function HumanizeVocal() {
       <div className="max-md:w-full md:w-36 xl:w-44">
         <Fader
           {...LIMITS.humanizeVocal} label={`${t.humanizeVocal} %`} value={value} valueText={`${value}%`}
-          defaultValue={settingsOf(presetId).humanizeVocal} onReset={() => resetSetting('humanizeVocal')} onChange={set}
+          defaultValue={defaultValue} onReset={() => resetSetting('humanizeVocal')} onChange={set}
         />
       </div>
       <p id="humanize-hint" className="text-xs text-zinc-400 max-md:w-full md:sr-only">{t.humanizeHint}</p>
@@ -67,10 +66,9 @@ function HumanizeVocal() {
 export function Sliders() {
   const { t, language, formatDb, formatLevel } = useI18n()
   const formats = { dB: formatDb, '%': percent, LUFS: formatLevel }
-  const { settings, presetId, changeSetting, resetSetting } = useStudio()
-  const defaults = settingsOf(presetId)
+  const { settings, presetSettings: defaults, changeSetting, resetSetting } = useStudio()
   return (
-    <section aria-labelledby="eq-title" className="glass px-4 py-3">
+    <section aria-labelledby="eq-title" className="glass px-4 py-3 lg:py-2.5">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 id="eq-title" title={t.controlsHint} className="text-sm font-semibold">{t.controls}</h2>
         <HumanizeVocal />

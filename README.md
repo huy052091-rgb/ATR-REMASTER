@@ -53,6 +53,7 @@ Cân mức về −18 LUFS → cắt 300 Hz và EQ → de-esser động 6,5–10
 - `src/audio/master.ts`: file vào, file master ra (WAV hoặc MP3 320 kbps). MP3 được giải mã lại để đo true peak.
 - `src/batch/`: hàng đợi xử lý từng bài và ghép ZIP mà không giữ mọi bài trong RAM.
 - `src/audio/signalTap.ts`: số liệu thời gian thực cho phổ tần và đồng hồ đo.
+- `src/presets/stack.ts`: chồng nhiều preset. Preset đầu là Base và quyết định LUFS, lớp thứ n góp 1/n thông số (các mức % cộng theo kiểu bão hòa, 50% và 50% thành 75%), rồi giới hạn theo thanh trượt.
 - `src/presets/`: đọc, kiểm tra và ghi file preset `.json`. Preset đã nhập được lưu trong `localStorage` của trình duyệt.
 - `src/services/googleDrive.ts`: đăng nhập Google, thư mục `ATR-REMASTERED` và tải file lên.
 - `src/config/monetization.ts`: tên, giá và link Gumroad của gói Pro Presets. Mọi nút mua đọc từ đây.

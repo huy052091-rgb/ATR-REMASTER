@@ -47,7 +47,13 @@ const en = {
 
   // Presets and controls
   presets: 'Genre presets',
-  presetEdited: 'Edited, tap to reset',
+  stackDefault: 'Default',
+  stackBase: 'Base',
+  stackLayer: (place: number) => `+Layer ${place}`,
+  stackAdded: '+Layer',
+  stackMixing: 'Mixing:',
+  stackEdited: 'adjusted by hand',
+  stackReset: 'Clear (Reset)',
   presetHints: {
     vpop: 'Clear vocals, natural dynamics',
     folkrap: 'Upfront lyrics, solid beat',
@@ -57,7 +63,7 @@ const en = {
   builtIn: 'Built-in',
   imported: (count: number) => `Imported (${count})`,
   importPreset: 'Import Preset (.JSON)',
-  importedCount: (count: number) => `${count} imported. Tap one to use it.`,
+  importedCount: (count: number) => `${count} imported. Tap to use or stack.`,
   presetFile: 'Preset file',
   exportPreset: 'Export Preset',
   exportPresetHint: 'Saves the current slider values as a .json file that this app can import.',
@@ -211,7 +217,13 @@ const vi: Translation = {
   volume: 'Âm lượng',
 
   presets: 'Preset thể loại',
-  presetEdited: 'Đã chỉnh, bấm để đặt lại',
+  stackDefault: 'Mặc định',
+  stackBase: 'Base',
+  stackLayer: (place) => `+Layer ${place}`,
+  stackAdded: '+Layer',
+  stackMixing: 'Đang phối:',
+  stackEdited: 'đã chỉnh tay',
+  stackReset: 'Xóa chọn (Reset)',
   presetHints: {
     vpop: 'Giọng rõ, giữ động lực',
     folkrap: 'Lời nổi, beat chắc',
@@ -221,7 +233,7 @@ const vi: Translation = {
   builtIn: 'Có sẵn',
   imported: (count) => `Đã nhập (${count})`,
   importPreset: 'Nhập preset (.JSON)',
-  importedCount: (count) => `Đã nhập ${count}. Bấm để dùng.`,
+  importedCount: (count) => `Đã nhập ${count}. Bấm để chọn, chồng.`,
   presetFile: 'File preset',
   exportPreset: 'Xuất preset',
   exportPresetHint: 'Lưu các thông số hiện tại thành file .json để nhập lại vào app.',

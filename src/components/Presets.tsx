@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { PRESETS, sameSettings, type PresetId } from '../audio/presets'
 import { downloadBlob } from '../download'
 import { errorCode } from '../errors'
@@ -18,29 +18,48 @@ const TOOL = 'flex h-9 items-center justify-center gap-1.5 rounded-lg border bor
 type Tab = 'builtIn' | 'imported'
 type Notice = { imported: number } | { error: ErrorCode }
 
+/** What a card shows about its place in the stack, or null when it is not part of it. */
+function usePlace(): (key: string) => string | null {
+  const { t } = useI18n()
+  const presetIds = useStudio((s) => s.presetIds)
+  return (key) => {
+    if (presetIds.length === 0) return key === PRESETS[0].id ? t.stackDefault : null
+    const index = presetIds.indexOf(key)
+    return index < 0 ? null : index === 0 ? t.stackBase : t.stackLayer(index + 1)
+  }
+}
+
+const Badge = ({ children }: { children: ReactNode }) => (
+  <span className="shrink-0 rounded bg-wet px-1.5 text-[11px] leading-4 font-semibold whitespace-nowrap text-night">{children}</span>
+)
+
 function BuiltIn() {
   const { t } = useI18n()
-  const { presetId, settings, choosePreset } = useStudio()
+  const togglePreset = useStudio((s) => s.togglePreset)
+  const placeOf = usePlace()
   return (
     <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3">
       {PRESETS.map((preset) => {
-        const selected = preset.id === presetId
-        const edited = selected && !sameSettings(settings, preset.settings)
+        const place = placeOf(preset.id)
+        const selected = place !== null
         return (
           <button
             key={preset.id}
             type="button"
             aria-pressed={selected}
-            onClick={() => choosePreset(preset.id)}
+            onClick={() => togglePreset(preset.id)}
             className={`glass flex min-w-0 items-start gap-2 p-3 text-left disabled:opacity-60 md:gap-2.5 ${selected ? SELECTED : 'enabled:hover:border-zinc-600'}`}
           >
             <span className={selected ? 'text-wet' : 'text-zinc-400'}>
               <Icon name={ICONS[preset.id]} />
             </span>
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1">
               <span className="block text-[13px] leading-5 font-semibold 2xl:text-sm">{preset.name}</span>
-              <span className="block text-xs leading-5 text-zinc-400">{edited ? t.presetEdited : t.presetHints[preset.id]}</span>
-              <span className="num block text-xs leading-5 text-zinc-300">{preset.settings.targetLufs.toString().replace('-', '−')} LUFS</span>
+              <span className="block text-xs leading-5 text-zinc-400">{t.presetHints[preset.id]}</span>
+              <span className="flex flex-wrap items-center justify-between gap-x-2 text-xs leading-5 text-zinc-300">
+                <span className="num whitespace-nowrap">{preset.settings.targetLufs.toString().replace('-', '−')} LUFS</span>
+                {place && <Badge>{place}</Badge>}
+              </span>
             </span>
           </button>
         )
@@ -51,26 +70,27 @@ function BuiltIn() {
 
 /** Compact cards: twelve take the height of the four built-in ones on a desktop, and more than that scroll. */
 function Imported() {
-  const { t, language } = useI18n()
-  const { presetId, settings, choosePreset } = useStudio()
+  const { language } = useI18n()
+  const togglePreset = useStudio((s) => s.togglePreset)
+  const placeOf = usePlace()
   const custom = usePresets((s) => s.custom)
   return (
     <div className="grid grid-cols-2 gap-2 md:max-h-[7.875rem] md:grid-cols-4 md:gap-1.5 md:overflow-y-auto">
       {custom.map((preset) => {
-        const selected = customKey(preset.id) === presetId
-        const edited = selected && !sameSettings(settings, preset.settings)
+        const place = placeOf(customKey(preset.id))
+        const selected = place !== null
         const name = presetName(preset, language)
         return (
           <button
             key={preset.id}
             type="button"
             aria-pressed={selected}
-            title={[name, edited ? t.presetEdited : presetHint(preset, language)].filter(Boolean).join('\n')}
-            onClick={() => choosePreset(customKey(preset.id))}
+            title={[name, presetHint(preset, language)].filter(Boolean).join('\n')}
+            onClick={() => togglePreset(customKey(preset.id))}
             className={`glass flex min-h-11 min-w-0 items-center justify-between gap-2 px-2.5 text-left disabled:opacity-60 md:min-h-9.5 ${selected ? SELECTED : 'enabled:hover:border-zinc-600'}`}
           >
-            <span className="text-xs leading-4 font-semibold max-md:py-1.5 md:line-clamp-2 2xl:text-[13px]">{name}{edited && ' *'}</span>
-            <span className="num text-[11px] text-zinc-400">{preset.settings.targetLufs.toString().replace('-', '−')}</span>
+            <span className="text-xs leading-4 font-semibold max-md:py-1.5 md:line-clamp-2 2xl:text-[13px]">{name}</span>
+            {place ? <Badge>{place}</Badge> : <span className="num text-[11px] text-zinc-400">{preset.settings.targetLufs.toString().replace('-', '−')}</span>}
           </button>
         )
       })}
@@ -118,12 +138,46 @@ function ExportDialog({ suggested, onClose }: { suggested: string; onClose(): vo
   )
 }
 
+/** Names of the stacked presets, base first. */
+function useStackNames(): string[] {
+  const { language } = useI18n()
+  const presetIds = useStudio((s) => s.presetIds)
+  const custom = usePresets((s) => s.custom)
+  return (presetIds.length > 0 ? presetIds : [PRESETS[0].id]).map((key) => {
+    const imported = custom.find(({ id }) => customKey(id) === key)
+    return imported ? presetName(imported, language) : PRESETS.find(({ id }) => id === key)?.name ?? key
+  })
+}
+
+/** The stack in one line, with the way back to the default. */
+function StackLine() {
+  const { t } = useI18n()
+  const { presetIds, settings, presetSettings, resetPresets } = useStudio()
+  const names = useStackNames()
+  const edited = !sameSettings(settings, presetSettings)
+  const text = names.map((name, i) => `${name} (${presetIds.length === 0 ? t.stackDefault : i === 0 ? t.stackBase : t.stackAdded})`).join(' + ')
+  return (
+    <div className="flex min-h-5 items-center justify-between gap-3 px-1 text-xs leading-5">
+      <p role="status" title={text} className="min-w-0 text-zinc-300 md:truncate">
+        <span className="text-zinc-400">{t.stackMixing}</span> <span className="font-semibold text-cyan-300">{text}</span>{edited && `, ${t.stackEdited}`}
+      </p>
+      {(presetIds.length > 0 || edited) && (
+        <button type="button" onClick={resetPresets} className="shrink-0 font-semibold whitespace-nowrap text-zinc-300 underline decoration-zinc-600 underline-offset-4 hover:text-white disabled:opacity-50 max-md:py-2">
+          {t.stackReset}
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function Presets() {
   const { t, language } = useI18n()
-  const { presetId, choosePreset } = useStudio()
+  const { presetIds, togglePreset, refreshPresets } = useStudio()
+  const names = useStackNames()
   const { custom, add, remove } = usePresets()
-  const current = custom.find(({ id }) => customKey(id) === presetId)
-  const [tab, setTab] = useState<Tab>(current ? 'imported' : 'builtIn')
+  // Only a preset selected on its own can be deleted, so it is clear which one goes.
+  const current = presetIds.length === 1 ? custom.find(({ id }) => customKey(id) === presetIds[0]) : undefined
+  const [tab, setTab] = useState<Tab>(custom.some(({ id }) => presetIds.includes(customKey(id))) ? 'imported' : 'builtIn')
   const [notice, setNotice] = useState<Notice | null>(null)
   const [naming, setNaming] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -133,6 +187,7 @@ export function Presets() {
     try {
       const presets = await readPresetFile(file)
       add(presets)
+      if (presets.some(({ id }) => useStudio.getState().presetIds.includes(customKey(id)))) refreshPresets()
       setTab('imported')
       setNotice({ imported: presets.length })
     } catch (cause) {
@@ -141,13 +196,13 @@ export function Presets() {
   }
   const removeCurrent = () => {
     if (!current) return
+    togglePreset(customKey(current.id))
     remove(current.id)
-    choosePreset(PRESETS[0].id)
     setNotice(null)
   }
 
   return (
-    <section aria-label={t.presets} className="flex min-w-0 flex-col gap-2.5">
+    <section aria-label={t.presets} className="flex min-w-0 flex-col gap-2.5 lg:gap-2">
       <div className="flex flex-wrap items-center gap-2">
         {custom.length > 0 ? (
           <Segmented<Tab>
@@ -197,9 +252,10 @@ export function Presets() {
         <p role="alert" className="rounded-lg border border-peak/60 bg-peak/15 px-3 py-1.5 text-sm">{t.errors[notice.error]}</p>
       )}
       {showImported ? <Imported /> : <BuiltIn />}
+      <StackLine />
       {naming && (
         <ExportDialog
-          suggested={current ? presetName(current, language) : PRESETS.find(({ id }) => id === presetId)?.name ?? ''}
+          suggested={names.join(' + ').slice(0, MAX_NAME_LENGTH)}
           onClose={() => setNaming(false)}
         />
       )}
