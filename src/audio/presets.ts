@@ -1,0 +1,60 @@
+export interface MasterSettings {
+  /** Integrated loudness the master is driven to, in LUFS. */
+  targetLufs: number
+  /** Peaking gain at 300 Hz, in dB (negative clears mud). */
+  mudDb: number
+  /** Low shelf at 90 Hz, in dB. */
+  lowDb: number
+  /** Peaking gain at 3 kHz, in dB. */
+  presenceDb: number
+  /** High shelf at 12 kHz, in dB. */
+  airDb: number
+  /** De-esser strength, 0 to 1. */
+  deEss: number
+  /** Extra side level above 5 kHz, in dB. */
+  widthDb: number
+  /** Saturation mix, 0 to 1. */
+  warmth: number
+}
+
+export type PresetId = 'vpop' | 'folkrap' | 'lofi' | 'edm'
+
+export interface Preset {
+  id: PresetId
+  name: string
+  hint: string
+  settings: MasterSettings
+}
+
+export const PRESETS: readonly Preset[] = [
+  {
+    id: 'vpop',
+    name: 'V-Pop / Ballad',
+    hint: 'Giọng rõ, giữ động lực',
+    settings: { targetLufs: -14, mudDb: -2, lowDb: 0, presenceDb: 1, airDb: 1, deEss: 0.55, widthDb: 2, warmth: 0.25 },
+  },
+  {
+    id: 'folkrap',
+    name: 'Folk-Rap / Comedy',
+    hint: 'Lời nổi, beat chắc',
+    settings: { targetLufs: -12, mudDb: -2, lowDb: 1, presenceDb: 1.5, airDb: 0.5, deEss: 0.5, widthDb: 1.5, warmth: 0.35 },
+  },
+  {
+    id: 'lofi',
+    name: 'Lofi / Chill',
+    hint: 'Ấm, mềm dải cao',
+    settings: { targetLufs: -16, mudDb: -2, lowDb: 1.5, presenceDb: -1, airDb: -2, deEss: 0.7, widthDb: 1, warmth: 0.5 },
+  },
+  {
+    id: 'edm',
+    name: 'EDM / Club',
+    hint: 'To, rộng, nén mạnh',
+    settings: { targetLufs: -9, mudDb: -2, lowDb: 2, presenceDb: 0.5, airDb: 1.5, deEss: 0.45, widthDb: 3, warmth: 0.3 },
+  },
+]
+
+export const NEUTRAL_SETTINGS: MasterSettings = {
+  targetLufs: -14, mudDb: 0, lowDb: 0, presenceDb: 0, airDb: 0, deEss: 0, widthDb: 0, warmth: 0,
+}
+
+export const CEILING_DBTP = -1

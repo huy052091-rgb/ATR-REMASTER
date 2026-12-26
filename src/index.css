@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --color-plate: #d9dcd6;
+  --color-panel: #e8eae5;
+  --color-line: #b4bab1;
+  --color-ink: #1d2421;
+  --color-soft: #4d5852;
+  --color-dry: #2f6483;
+  --color-wet: #b93a16;
+  --color-screen: #1d2421;
+  --color-screen-dry: #8fb0c4;
+  --color-screen-wet: #f0673e;
+}
+
+@layer base {
+  body {
+    background: var(--color-plate);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled), label, summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+}
+
+/* Fader: a thin slot with a tall cap, like a console strip. */
+.fader {
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+.fader::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--color-line); }
+.fader::-moz-range-track { height: 4px; border-radius: 2px; background: var(--color-line); }
+.fader::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 24px;
+  margin-top: -10px;
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--color-ink) 6px, #fff 6px, #fff 8px, var(--color-ink) 8px);
+}
+.fader::-moz-range-thumb {
+  width: 14px;
+  height: 24px;
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--color-ink) 6px, #fff 6px, #fff 8px, var(--color-ink) 8px);
+}
