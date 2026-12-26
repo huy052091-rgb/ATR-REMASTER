@@ -6,6 +6,7 @@ import type { ErrorCode } from '../i18n/translations'
 import { useI18n } from '../i18n/useLanguage'
 import { MAX_NAME_LENGTH, presetHint, presetName, readPresetFile, serializePresets, slug } from '../presets/presetFile'
 import { customKey, usePresets } from '../presets/usePresets'
+import { usePromo } from '../store/usePromo'
 import { useStudio } from '../store/useStudio'
 import { Icon, type IconName } from './Icon'
 import { Segmented } from './Segmented'
@@ -154,7 +155,12 @@ export function Presets() {
             options={[{ id: 'builtIn', label: t.builtIn }, { id: 'imported', label: t.imported(custom.length) }]}
           />
         ) : (
-          <h2 className="px-1 text-sm font-semibold max-sm:w-full">{t.presets}</h2>
+          <div className="flex items-center justify-between gap-3 px-1 max-sm:w-full">
+            <h2 className="text-sm font-semibold">{t.presets}</h2>
+            <button type="button" onClick={() => usePromo.getState().setDialogOpen(true)} className="h-9 text-[13px] font-semibold text-cyan-300 underline decoration-wet/50 underline-offset-4 hover:decoration-wet">
+              {t.packTeaser}
+            </button>
+          </div>
         )}
         <input
           ref={inputRef} type="file" accept=".json,application/json" className="hidden" aria-label={t.presetFile}

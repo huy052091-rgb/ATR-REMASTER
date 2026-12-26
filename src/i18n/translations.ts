@@ -65,6 +65,19 @@ const en = {
   removePreset: (name: string) => `Remove ${name}`,
   save: 'Save file',
   cancel: 'Cancel',
+  close: 'Close',
+
+  // Paid pack
+  packTeaser: '12 Pro Presets: see the pack',
+  packPresets: '12 mastering presets (.json)',
+  packPrompts: '50 Suno prompts (.pdf)',
+  packPromptsText: 'A guide in English and Vietnamese, sorted into 5 genre groups, with a loudness guide for streaming.',
+  packNote: 'Download 12 JSON presets (.json) + the 50 Suno Prompts book (.pdf), then use the Import Preset button right here.',
+  packPitch: 'Want more sounds for your next song? Get 12 Pro Presets and 50 Suno prompts.',
+  packDetails: 'What’s inside',
+  buyPack: (price: string) => `Get the pack, ${price}`,
+  exportSaved: 'Export complete',
+
   controls: 'EQ & AI Repair',
   controlsHint: 'Double-click a slider to reset it',
   reset: (control: string) => `Reset ${control}`,
@@ -188,6 +201,18 @@ const vi: Translation = {
   removePreset: (name) => `Xóa ${name}`,
   save: 'Lưu file',
   cancel: 'Hủy',
+  close: 'Đóng',
+
+  packTeaser: '12 Pro Presets: xem gói',
+  packPresets: '12 preset master (.json)',
+  packPrompts: '50 Suno prompt (.pdf)',
+  packPromptsText: 'Sách song ngữ Anh - Việt, chia theo 5 nhóm thể loại, kèm hướng dẫn độ lớn khi phát hành.',
+  packNote: 'Tải về 12 Preset JSON (.json) + Sách 50 Suno Prompts (.pdf) và dùng nút Import Preset ngay tại đây',
+  packPitch: 'Muốn thêm màu âm cho bài tiếp theo? Có 12 Pro Presets và 50 Suno prompt.',
+  packDetails: 'Xem trong gói',
+  buyPack: (price) => `Mua gói ${price}`,
+  exportSaved: 'Đã xuất xong',
+
   controls: 'EQ & Xử lý AI',
   controlsHint: 'Bấm đúp vào thanh trượt để về mặc định',
   reset: (control) => `Đặt lại ${control}`,

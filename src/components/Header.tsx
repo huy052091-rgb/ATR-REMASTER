@@ -4,6 +4,7 @@ import type { Language } from '../i18n/translations'
 import { useI18n, useLanguage } from '../i18n/useLanguage'
 import { useStudio, type View } from '../store/useStudio'
 import { Icon } from './Icon'
+import { BuyLink } from './ProPack'
 import { Segmented } from './Segmented'
 import { useZipDownload } from './useZipDownload'
 
@@ -33,7 +34,7 @@ function ExportButton() {
       onClick={() => void (batch ? downloadAll() : exportSong())}
       className="flex h-10 items-center justify-center gap-2 rounded-lg bg-wet px-4 font-semibold whitespace-nowrap text-night shadow-[0_0_24px_rgb(6_182_212/0.35)] hover:bg-cyan-400 disabled:bg-zinc-800 disabled:text-zinc-400 disabled:shadow-none max-sm:flex-1"
     >
-      <Icon name="download" />
+      <Icon name="download" className="size-5 lg:max-[1340px]:hidden" />
       {batch ? (busy ? t.zipping : t.downloadAll) : busy ? t.exporting : t.exportFile}
     </button>
   )
@@ -60,7 +61,7 @@ export function Header({ onPick }: { onPick(): void }) {
         type="button" onClick={onPick} disabled={exporting}
         className="flex h-10 items-center gap-2 rounded-lg border border-zinc-700 px-3 text-sm font-semibold whitespace-nowrap max-sm:ml-auto hover:border-zinc-400 disabled:opacity-50"
       >
-        <Icon name="folder" />
+        <Icon name="folder" className="size-5 lg:max-[1340px]:hidden" />
         <span className="max-[400px]:sr-only">{view === 'batch' ? t.addSongs : t.openFile}</span>
       </button>
       <Segmented legend={t.language} name="language" options={LANGUAGES} value={language} onChange={setLanguage} compact />
@@ -69,6 +70,9 @@ export function Header({ onPick }: { onPick(): void }) {
           legend={t.exportFormat} name="format" options={FORMATS} value={format} onChange={setFormat}
           disabled={exporting || running}
         />
+        <BuyLink className="flex h-10 items-center justify-center rounded-lg border border-wet/60 px-2.5 text-sm font-semibold whitespace-nowrap text-cyan-300 hover:border-wet hover:bg-wet/15">
+          Pro Presets
+        </BuyLink>
         <ExportButton />
       </div>
     </header>

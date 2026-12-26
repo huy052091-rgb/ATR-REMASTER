@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useBatch } from './batch/useBatch'
 import { BatchView } from './components/BatchView'
 import { Header } from './components/Header'
+import { ExportNotice, ProPackDialog } from './components/ProPack'
 import { SingleView } from './components/SingleView'
 import { useI18n } from './i18n/useLanguage'
 import { useStudio } from './store/useStudio'
@@ -78,6 +79,8 @@ export function App() {
       <Header onPick={pick} />
       {error && <p role="alert" className="rounded-lg border border-peak/60 bg-peak/15 px-4 py-2 text-sm">{t.errors[error]}</p>}
       <View dragging={dragging} onPick={pick} />
+      <ExportNotice />
+      <ProPackDialog />
     </div>
   )
 }

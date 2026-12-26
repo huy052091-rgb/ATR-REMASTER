@@ -40,6 +40,7 @@ Cân mức về −18 LUFS → cắt 300 Hz và EQ → de-esser động 6,5–10
 - `src/batch/`: hàng đợi xử lý từng bài và ghép ZIP mà không giữ mọi bài trong RAM.
 - `src/audio/signalTap.ts`: số liệu thời gian thực cho phổ tần và đồng hồ đo.
 - `src/presets/`: đọc, kiểm tra và ghi file preset `.json`. Preset đã nhập được lưu trong `localStorage` của trình duyệt.
+- `src/config/monetization.ts`: tên, giá và link Gumroad của gói Pro Presets. Mọi nút mua đọc từ đây.
 - `src/i18n/translations.ts`: toàn bộ chữ trên giao diện, tiếng Anh (mặc định) và tiếng Việt. Thiếu một câu ở một ngôn ngữ thì build báo lỗi.
 - `src/audio/presets.ts`: thông số 4 preset.
 

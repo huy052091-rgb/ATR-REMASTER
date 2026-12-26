@@ -8,6 +8,7 @@ import { downloadBlob } from '../download'
 import { errorCode } from '../errors'
 import type { ErrorCode } from '../i18n/translations'
 import { settingsOf } from '../presets/usePresets'
+import { usePromo } from './usePromo'
 
 const RECALIBRATE_DELAY_MS = 350
 
@@ -218,6 +219,7 @@ export const useStudio = create<StudioState>()((set, get) => {
         const result = await exportMaster(source, settings, dry.lufs, format)
         downloadBlob(result.blob, masteredName(fileName, format))
         set({ exporting: false, exported: get().settings === settings ? result : null })
+        usePromo.getState().exported()
       } catch (cause) {
         set({ exporting: false, error: errorCode(cause, 'exportFailed') })
       }
