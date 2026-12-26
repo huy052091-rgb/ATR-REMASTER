@@ -10,6 +10,7 @@ function useShortcuts() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
+      if (event.target instanceof Element && event.target.closest('dialog')) return
       const { view, status, togglePlay, setMode } = useStudio.getState()
       if (view !== 'single' || status !== 'ready') return
       const key = event.key.toLowerCase()

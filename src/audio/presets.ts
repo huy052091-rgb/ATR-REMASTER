@@ -17,6 +17,18 @@ export interface MasterSettings {
   warmth: number
 }
 
+/** Range and step of every setting, for the sliders and for checking preset files. */
+export const LIMITS: Record<keyof MasterSettings, { min: number; max: number; step: number }> = {
+  targetLufs: { min: -18, max: -8, step: 0.5 },
+  mudDb: { min: -6, max: 0, step: 0.1 },
+  lowDb: { min: -6, max: 6, step: 0.1 },
+  presenceDb: { min: -6, max: 6, step: 0.1 },
+  airDb: { min: -6, max: 6, step: 0.1 },
+  deEss: { min: 0, max: 1, step: 0.01 },
+  widthDb: { min: 0, max: 6, step: 0.1 },
+  warmth: { min: 0, max: 1, step: 0.01 },
+}
+
 export type PresetId = 'vpop' | 'folkrap' | 'lofi' | 'edm'
 
 export interface Preset {
@@ -47,8 +59,6 @@ export const PRESETS: readonly Preset[] = [
     settings: { targetLufs: -9, mudDb: -2, lowDb: 2, presenceDb: 0.5, airDb: 1.5, deEss: 0.45, widthDb: 3, warmth: 0.3 },
   },
 ]
-
-export const presetById = (id: PresetId) => PRESETS.find((preset) => preset.id === id)!
 
 export const sameSettings = (a: MasterSettings, b: MasterSettings) =>
   (Object.keys(a) as (keyof MasterSettings)[]).every((key) => a[key] === b[key])

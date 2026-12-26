@@ -6,8 +6,9 @@ import { downloadBlob } from '../download'
 import { formatTime } from '../format'
 import { useI18n } from '../i18n/useLanguage'
 import { useStudio } from '../store/useStudio'
-import { Presets, Sliders } from './Controls'
+import { Sliders } from './Controls'
 import { Icon } from './Icon'
+import { Presets } from './Presets'
 
 const STATUS: Record<BatchItem['status'], { text: string; led: string }> = {
   waiting: { text: 'text-zinc-400', led: 'bg-zinc-600' },

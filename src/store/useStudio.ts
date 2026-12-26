@@ -3,10 +3,11 @@ import { AbPlayer, type AbMode } from '../audio/abPlayer'
 import { calibrate, renderPreLimiter, type AnalysisResult } from '../audio/analysis'
 import { decodeFile } from '../audio/decode'
 import { analyseSource, exportMaster, masteredName, type ExportFormat, type Master } from '../audio/master'
-import { presetById, type MasterSettings, type PresetId } from '../audio/presets'
+import { PRESETS, type MasterSettings } from '../audio/presets'
 import { downloadBlob } from '../download'
 import { errorCode } from '../errors'
 import type { ErrorCode } from '../i18n/translations'
+import { settingsOf } from '../presets/usePresets'
 
 const RECALIBRATE_DELAY_MS = 350
 
@@ -24,7 +25,8 @@ interface StudioState {
   mode: AbMode
   match: boolean
   volume: number
-  presetId: PresetId
+  /** A built-in id, or the key of an imported preset. */
+  presetId: string
   settings: MasterSettings
   format: ExportFormat
   dry: AnalysisResult | null
@@ -39,7 +41,7 @@ interface StudioState {
   setMode(mode: AbMode): void
   setMatch(match: boolean): void
   setVolume(volume: number): void
-  choosePreset(id: PresetId): void
+  choosePreset(id: string): void
   resetSetting(key: keyof MasterSettings): void
   changeSetting(key: keyof MasterSettings, value: number): void
   setFormat(format: ExportFormat): void
@@ -99,8 +101,8 @@ export const useStudio = create<StudioState>()((set, get) => {
     mode: 'wet',
     match: true,
     volume: 0.9,
-    presetId: 'vpop',
-    settings: presetById('vpop').settings,
+    presetId: PRESETS[0].id,
+    settings: PRESETS[0].settings,
     format: 'wav24',
     dry: null,
     wet: null,
@@ -193,11 +195,11 @@ export const useStudio = create<StudioState>()((set, get) => {
 
     choosePreset(id) {
       set({ presetId: id })
-      applySettings(presetById(id).settings, 0)
+      applySettings(settingsOf(id), 0)
     },
 
     resetSetting(key) {
-      get().changeSetting(key, presetById(get().presetId).settings[key])
+      get().changeSetting(key, settingsOf(get().presetId)[key])
     },
 
     changeSetting(key, value) {
