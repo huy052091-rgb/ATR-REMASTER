@@ -54,7 +54,7 @@ Chỉ dùng Whisper và model đã có sẵn trên máy, không tự cài hay t�
 - Mốc "app" giống hệt nút Auto-Fix (`src/audio/audioAnalyzer.ts`). Kết luận đục, chói, hẹp phải theo các mốc này để không trái với app. Mốc "kinh nghiệm" chưa được kiểm chứng trên tập nhạc nào, nên chỉ dùng để nhắc nghe lại.
 - `share_of_total_db` là phần năng lượng của dải trong cả bài, chỉ để mô tả. Không có mốc tốt hay xấu cho Sub-bass và Vocal Presence.
 - `harshest_moments` luôn liệt kê vài chỗ sáng nhất, kể cả ở bài ổn. Đó là chỗ nên nghe lại, không phải lỗi. Hi-hat và cymbal cũng nằm trong dải này.
-- Whisper dao động tự nhiên: `same_words_pct` đã xuống 89% khi hai bản gần như chỉ khác độ lớn. Chênh lệch nhỏ hơn mức đó thì ghi "không thấy khác biệt rõ". Từ nghe sai trong nhạc không có nghĩa là người nghe không hiểu.
+- Whisper dao động tự nhiên: `same_words_pct` đã xuống 80–89% ở hai cặp chỉ chỉnh rất nhẹ, trong khi số từ và độ tin cậy gần như không đổi. Chỉ nói lời kém rõ khi `lyrics_found_pct` hoặc `mean_word_confidence` cũng giảm rõ; còn lại ghi "không thấy khác biệt rõ". Từ nghe sai trong nhạc không có nghĩa là người nghe không hiểu.
 
 ## Đề xuất thông số ATR-REMASTER
 
