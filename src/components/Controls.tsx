@@ -37,7 +37,7 @@ export function Presets() {
   return (
     <section
       aria-label="Preset thể loại"
-      className="-mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 py-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0 md:py-0"
+      className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3"
     >
       {PRESETS.map((preset) => {
         const selected = preset.id === presetId
@@ -48,7 +48,7 @@ export function Presets() {
             type="button"
             aria-pressed={selected}
             onClick={() => choosePreset(preset.id)}
-            className={`glass flex w-56 shrink-0 snap-start items-start gap-2.5 p-3 text-left disabled:opacity-60 md:w-auto md:min-w-0 ${selected ? 'border-wet! bg-wet/10! shadow-[0_0_22px_rgb(6_182_212/0.28)]' : 'enabled:hover:border-zinc-600'}`}
+            className={`glass flex min-w-0 items-start gap-2 p-3 text-left disabled:opacity-60 md:gap-2.5 ${selected ? 'border-wet! bg-wet/10! shadow-[0_0_22px_rgb(6_182_212/0.28)]' : 'enabled:hover:border-zinc-600'}`}
           >
             <span className={selected ? 'text-wet' : 'text-zinc-400'}>
               <Icon name={ICONS[preset.id]} />
