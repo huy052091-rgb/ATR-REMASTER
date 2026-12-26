@@ -132,7 +132,7 @@ export function MeterRack() {
     { name: t.master, result: wet, color: 'text-cyan-400', dim: measuring },
   ]
   return (
-    <section aria-label={t.meters} className="glass flex min-h-80 flex-col gap-2 px-4 py-3 lg:min-h-0">
+    <section aria-label={t.meters} className="glass flex min-h-80 min-w-0 flex-col gap-2 px-4 py-3 lg:min-h-0">
       <table className="w-full text-sm">
         <thead className="sr-only">
           <tr><th>{t.version}</th><th>{t.integrated}</th><th>{t.truePeak}</th></tr>

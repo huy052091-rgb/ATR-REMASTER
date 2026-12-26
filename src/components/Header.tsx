@@ -34,7 +34,7 @@ function ExportButton() {
       onClick={() => void (batch ? downloadAll() : exportSong())}
       className="flex h-10 items-center justify-center gap-2 rounded-lg bg-wet px-4 font-semibold whitespace-nowrap text-night shadow-[0_0_24px_rgb(6_182_212/0.35)] hover:bg-cyan-400 disabled:bg-zinc-800 disabled:text-zinc-400 disabled:shadow-none max-sm:flex-1"
     >
-      <Icon name="download" className="size-5 lg:max-[1340px]:hidden" />
+      <Icon name="download" className="size-5 lg:max-[1360px]:hidden" />
       {batch ? (busy ? t.zipping : t.downloadAll) : busy ? t.exporting : t.exportFile}
     </button>
   )
@@ -61,7 +61,7 @@ export function Header({ onPick }: { onPick(): void }) {
         type="button" onClick={onPick} disabled={exporting}
         className="flex h-10 items-center gap-2 rounded-lg border border-zinc-700 px-3 text-sm font-semibold whitespace-nowrap max-sm:ml-auto hover:border-zinc-400 disabled:opacity-50"
       >
-        <Icon name="folder" className="size-5 lg:max-[1340px]:hidden" />
+        <Icon name="folder" className="size-5 lg:max-[1360px]:hidden" />
         <span className="max-[400px]:sr-only">{view === 'batch' ? t.addSongs : t.openFile}</span>
       </button>
       <Segmented legend={t.language} name="language" options={LANGUAGES} value={language} onChange={setLanguage} compact />

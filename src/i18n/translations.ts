@@ -60,7 +60,7 @@ const en = {
   importedCount: (count: number) => `${count} imported. Tap one to use it.`,
   presetFile: 'Preset file',
   exportPreset: 'Export Preset',
-  exportPresetHint: 'Saves the 8 slider values as a .json file that this app can import.',
+  exportPresetHint: 'Saves the current slider values as a .json file that this app can import.',
   presetName: 'Preset name',
   removePreset: (name: string) => `Remove ${name}`,
   save: 'Save file',
@@ -89,6 +89,8 @@ const en = {
   widthDb: 'Width',
   warmth: 'Warmth',
   warmthNote: 'analog',
+  humanizeVocal: 'Humanize Vocal',
+  humanizeHint: 'Removes metallic AI vocal shimmer & centers lead voice',
   targetLufs: 'Target',
 
   // Meters
@@ -196,7 +198,7 @@ const vi: Translation = {
   importedCount: (count) => `Đã nhập ${count}. Bấm để dùng.`,
   presetFile: 'File preset',
   exportPreset: 'Xuất preset',
-  exportPresetHint: 'Lưu 8 thông số hiện tại thành file .json để nhập lại vào app.',
+  exportPresetHint: 'Lưu các thông số hiện tại thành file .json để nhập lại vào app.',
   presetName: 'Tên preset',
   removePreset: (name) => `Xóa ${name}`,
   save: 'Lưu file',
@@ -224,6 +226,8 @@ const vi: Translation = {
   widthDb: 'Độ rộng',
   warmth: 'Độ ấm',
   warmthNote: 'analog',
+  humanizeVocal: 'Làm mượt giọng AI',
+  humanizeHint: 'Khử tiếng chói kim loại & gom gọn giọng hát vào trung tâm',
   targetLufs: 'Độ lớn đích',
 
   meters: 'Đồng hồ đo',

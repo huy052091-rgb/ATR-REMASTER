@@ -12,7 +12,7 @@ export function SingleView({ dragging, onPick }: { dragging: boolean; onPick(): 
   const { status, fileName, sampleRate } = useStudio()
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[65fr_35fr]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
         <section aria-label={t.waveform} className="glass flex min-h-48 min-w-0 flex-col p-3 lg:min-h-36">
           {status === 'ready' ? (
             <>
@@ -50,7 +50,7 @@ export function SingleView({ dragging, onPick }: { dragging: boolean; onPick(): 
         </section>
       </div>
       <Transport />
-      <div className="grid gap-3 lg:grid-cols-[65fr_35fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
         <div className="flex min-w-0 flex-col gap-3">
           <Presets />
           <Sliders />

@@ -1,3 +1,4 @@
+import { FOCUS_BANDS, humanizeAmounts, tubeShape } from './humanize'
 import { dbToGain } from './kernels'
 import { CEILING_DBTP, NEUTRAL_SETTINGS, type MasterSettings } from './presets'
 import workletUrl from './worklets/mastering.worklet.ts?worker&url'
@@ -5,17 +6,21 @@ import workletUrl from './worklets/mastering.worklet.ts?worker&url'
 /** Level every song is trimmed to first, so saturation does not depend on how loud the upload was. */
 export const WORKING_LUFS = -18
 
-/** The four tone filters, in chain order. */
+/** The tone filters, in chain order. The last two belong to the vocal stage. */
 const TONE_BANDS = [
-  { key: 'mudDb', type: 'peaking', frequency: 300, Q: 0.9 },
-  { key: 'lowDb', type: 'lowshelf', frequency: 90, Q: 0.707 },
-  { key: 'presenceDb', type: 'peaking', frequency: 3000, Q: 0.8 },
-  { key: 'airDb', type: 'highshelf', frequency: 12000, Q: 0.707 },
-] as const
+  { gainDb: (s) => s.mudDb, type: 'peaking', frequency: 300, Q: 0.9 },
+  { gainDb: (s) => s.lowDb, type: 'lowshelf', frequency: 90, Q: 0.707 },
+  { gainDb: (s) => s.presenceDb, type: 'peaking', frequency: 3000, Q: 0.8 },
+  { gainDb: (s) => s.airDb, type: 'highshelf', frequency: 12000, Q: 0.707 },
+  { gainDb: (s) => humanizeAmounts(s.humanizeVocal).throatDb, type: 'peaking', frequency: 1400, Q: 0.8 },
+  { gainDb: (s) => humanizeAmounts(s.humanizeVocal).deglazeDb, type: 'highshelf', frequency: 11000, Q: 0.707 },
+] satisfies ({ gainDb(settings: MasterSettings): number } & BiquadFilterOptions)[]
 const WIDTH_HZ = 5000
 const SMOOTHING_S = 0.02
 /** WaveShaper clips outside [-1, 1]; this keeps 12 dB of headroom around it. */
 const SHAPER_HEADROOM = 4
+/** Removes the offset that the lopsided tube curve adds. */
+const DC_BLOCK_HZ = 5
 
 export interface MasteringChain {
   input: AudioNode
@@ -38,18 +43,18 @@ export function loadWorklets(ctx: BaseAudioContext): Promise<void> {
   return ctx.audioWorklet.addModule(workletUrl)
 }
 
-function shaperCurve(drive: number): Float32Array<ArrayBuffer> {
+function shaperCurve(shape: (x: number) => number): Float32Array<ArrayBuffer> {
   const points = 8193
   const curve = new Float32Array(points)
   for (let i = 0; i < points; i++) {
     const x = ((i * 2) / (points - 1) - 1) * SHAPER_HEADROOM
-    curve[i] = (drive === 0 ? x : Math.tanh(drive * x) / drive) / SHAPER_HEADROOM
+    curve[i] = shape(x) / SHAPER_HEADROOM
   }
   return curve
 }
 
 /**
- * Trim → mud cut and tone EQ → de-esser → mid/side width → warmth → makeup → limiter.
+ * Trim → mud cut and tone EQ → de-esser → mid/side vocal focus and width → warmth → makeup → limiter.
  * `loadWorklets` must have resolved for the same context.
  */
 export function createMasteringChain(ctx: BaseAudioContext, options: ChainOptions): MasteringChain {
@@ -59,17 +64,19 @@ export function createMasteringChain(ctx: BaseAudioContext, options: ChainOption
   const trim = Number.isFinite(options.sourceLufs) ? dbToGain(WORKING_LUFS - options.sourceLufs) : 1
   const input = new GainNode(ctx, { gain: trim, channelCount: 2, channelCountMode: 'explicit' })
 
-  const tone = TONE_BANDS.map(({ key, ...band }) => ({ key, node: new BiquadFilterNode(ctx, band) }))
+  const tone = TONE_BANDS.map(({ gainDb, ...band }) => ({ gainDb, node: new BiquadFilterNode(ctx, band) }))
   const deEsser = new AudioWorkletNode(ctx, 'suno-de-esser', stereo)
   tone.reduce<AudioNode>((from, { node }) => from.connect(node), input).connect(deEsser)
 
-  // Mid = (L + R) / 2, side = (L - R) / 2. Only the side gets the shelf, so
+  // Mid = (L + R) / 2, side = (L - R) / 2. Only the side is filtered, so
   // the mono sum of the song is left exactly as it was.
   const splitter = new ChannelSplitterNode(ctx, { numberOfOutputs: 2 })
   const mid = gain(0.5)
   const side = gain()
   const sideR = gain(-0.5)
   const sideL = gain(0.5)
+  const focus = FOCUS_BANDS.map(({ frequency, Q, fullDb }) =>
+    ({ fullDb, node: new BiquadFilterNode(ctx, { type: 'peaking', frequency, Q }) }))
   const width = new BiquadFilterNode(ctx, { type: 'highshelf', frequency: WIDTH_HZ })
   const sideInverted = gain(-1)
   const merger = new ChannelMergerNode(ctx, { numberOfInputs: 2 })
@@ -78,23 +85,27 @@ export function createMasteringChain(ctx: BaseAudioContext, options: ChainOption
   splitter.connect(mid, 1)
   splitter.connect(sideL, 0).connect(side)
   splitter.connect(sideR, 1).connect(side)
-  side.connect(width)
+  focus.reduce<AudioNode>((from, { node }) => from.connect(node), side).connect(width)
   mid.connect(merger, 0, 0)
   mid.connect(merger, 0, 1)
   width.connect(merger, 0, 0)
   width.connect(sideInverted).connect(merger, 0, 1)
 
-  // Clean and saturated copies go through equally oversampled shapers, so
-  // they stay in phase and the warmth control is a plain blend.
+  // The clean, saturated and tube copies go through equally oversampled
+  // shapers, so they stay in phase and both warmth controls are plain blends.
   const toShaper = gain(1 / SHAPER_HEADROOM)
-  const clean = new WaveShaperNode(ctx, { curve: shaperCurve(0), oversample: '4x' })
-  const saturated = new WaveShaperNode(ctx, { curve: shaperCurve(1.6), oversample: '4x' })
+  const clean = new WaveShaperNode(ctx, { curve: shaperCurve((x) => x), oversample: '4x' })
+  const saturated = new WaveShaperNode(ctx, { curve: shaperCurve((x) => Math.tanh(1.6 * x) / 1.6), oversample: '4x' })
+  const tube = new WaveShaperNode(ctx, { curve: shaperCurve(tubeShape), oversample: '4x' })
+  const dcBlock = new BiquadFilterNode(ctx, { type: 'highpass', frequency: DC_BLOCK_HZ })
   const cleanMix = gain()
   const saturatedMix = gain(0)
+  const tubeMix = gain(0)
   const makeup = gain()
   merger.connect(toShaper)
   toShaper.connect(clean).connect(cleanMix).connect(makeup)
   toShaper.connect(saturated).connect(saturatedMix).connect(makeup)
+  toShaper.connect(tube).connect(dcBlock).connect(tubeMix).connect(makeup)
 
   let limiter: AudioWorkletNode | null = null
   if (options.limiter !== false) {
@@ -111,11 +122,15 @@ export function createMasteringChain(ctx: BaseAudioContext, options: ChainOption
     input,
     output: limiter ?? makeup,
     update(s, immediate = false) {
-      for (const { key, node } of tone) move(node.gain, s[key], immediate)
+      const vocal = humanizeAmounts(s.humanizeVocal)
+      const rest = SHAPER_HEADROOM * (1 - vocal.tubeMix)
+      for (const { gainDb, node } of tone) move(node.gain, gainDb(s), immediate)
       move(deEsser.parameters.get('amount')!, s.deEss, immediate)
+      for (const { fullDb, node } of focus) move(node.gain, fullDb * vocal.focus, immediate)
       move(width.gain, s.widthDb, immediate)
-      move(cleanMix.gain, SHAPER_HEADROOM * (1 - s.warmth), immediate)
-      move(saturatedMix.gain, SHAPER_HEADROOM * s.warmth, immediate)
+      move(cleanMix.gain, rest * (1 - s.warmth), immediate)
+      move(saturatedMix.gain, rest * s.warmth, immediate)
+      move(tubeMix.gain, SHAPER_HEADROOM * vocal.tubeMix, immediate)
     },
     setLimiter(makeupDb, ceilingDb) {
       move(makeup.gain, dbToGain(makeupDb), false)
@@ -136,8 +151,8 @@ export function toneResponseDb(settings: MasterSettings, frequencies: Float32Arr
   const total = new Float32Array(frequencies.length)
   const magnitude = new Float32Array(frequencies.length)
   const phase = new Float32Array(frequencies.length)
-  for (const { key, ...band } of TONE_BANDS) {
-    new BiquadFilterNode(ctx, { ...band, gain: settings[key] }).getFrequencyResponse(frequencies, magnitude, phase)
+  for (const { gainDb, ...band } of TONE_BANDS) {
+    new BiquadFilterNode(ctx, { ...band, gain: gainDb(settings) }).getFrequencyResponse(frequencies, magnitude, phase)
     for (let i = 0; i < total.length; i++) total[i] += 20 * Math.log10(magnitude[i])
   }
   return total

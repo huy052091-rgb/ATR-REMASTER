@@ -15,6 +15,8 @@ export interface MasterSettings {
   widthDb: number
   /** Saturation mix, 0 to 1. */
   warmth: number
+  /** Vocal smoothing strength, 0 to 100. 0 is off. */
+  humanizeVocal: number
 }
 
 /** Range and step of every setting, for the sliders and for checking preset files. */
@@ -27,6 +29,7 @@ export const LIMITS: Record<keyof MasterSettings, { min: number; max: number; st
   deEss: { min: 0, max: 1, step: 0.01 },
   widthDb: { min: 0, max: 6, step: 0.1 },
   warmth: { min: 0, max: 1, step: 0.01 },
+  humanizeVocal: { min: 0, max: 100, step: 1 },
 }
 
 export type PresetId = 'vpop' | 'folkrap' | 'lofi' | 'edm'
@@ -41,22 +44,22 @@ export const PRESETS: readonly Preset[] = [
   {
     id: 'vpop',
     name: 'V-Pop / Ballad',
-    settings: { targetLufs: -14, mudDb: -2, lowDb: 0, presenceDb: 1, airDb: 1, deEss: 0.55, widthDb: 2, warmth: 0.25 },
+    settings: { targetLufs: -14, mudDb: -2, lowDb: 0, presenceDb: 1, airDb: 1, deEss: 0.55, widthDb: 2, warmth: 0.25, humanizeVocal: 0 },
   },
   {
     id: 'folkrap',
     name: 'Folk-Rap / Comedy',
-    settings: { targetLufs: -12, mudDb: -2, lowDb: 1, presenceDb: 1.5, airDb: 0.5, deEss: 0.5, widthDb: 1.5, warmth: 0.35 },
+    settings: { targetLufs: -12, mudDb: -2, lowDb: 1, presenceDb: 1.5, airDb: 0.5, deEss: 0.5, widthDb: 1.5, warmth: 0.35, humanizeVocal: 0 },
   },
   {
     id: 'lofi',
     name: 'Lofi / Chill',
-    settings: { targetLufs: -16, mudDb: -2, lowDb: 1.5, presenceDb: -1, airDb: -2, deEss: 0.7, widthDb: 1, warmth: 0.5 },
+    settings: { targetLufs: -16, mudDb: -2, lowDb: 1.5, presenceDb: -1, airDb: -2, deEss: 0.7, widthDb: 1, warmth: 0.5, humanizeVocal: 0 },
   },
   {
     id: 'edm',
     name: 'EDM / Club',
-    settings: { targetLufs: -9, mudDb: -2, lowDb: 2, presenceDb: 0.5, airDb: 1.5, deEss: 0.45, widthDb: 3, warmth: 0.3 },
+    settings: { targetLufs: -9, mudDb: -2, lowDb: 2, presenceDb: 0.5, airDb: 1.5, deEss: 0.45, widthDb: 3, warmth: 0.3, humanizeVocal: 0 },
   },
 ]
 
@@ -64,7 +67,7 @@ export const sameSettings = (a: MasterSettings, b: MasterSettings) =>
   (Object.keys(a) as (keyof MasterSettings)[]).every((key) => a[key] === b[key])
 
 export const NEUTRAL_SETTINGS: MasterSettings = {
-  targetLufs: -14, mudDb: 0, lowDb: 0, presenceDb: 0, airDb: 0, deEss: 0, widthDb: 0, warmth: 0,
+  targetLufs: -14, mudDb: 0, lowDb: 0, presenceDb: 0, airDb: 0, deEss: 0, widthDb: 0, warmth: 0, humanizeVocal: 0,
 }
 
 export const CEILING_DBTP = -1

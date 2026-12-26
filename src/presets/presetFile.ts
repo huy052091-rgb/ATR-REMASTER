@@ -13,6 +13,8 @@ export interface CustomPreset {
 }
 
 const FORMAT_VERSION = 1
+/** Settings added after the first preset files were sold, with the value those files stand for. */
+const ADDED_LATER: Partial<MasterSettings> = { humanizeVocal: 0 }
 const MAX_FILE_BYTES = 1_000_000
 const MAX_PRESETS = 100
 export const MAX_NAME_LENGTH = 60
@@ -28,7 +30,7 @@ function readSettings(value: unknown): MasterSettings {
   if (!isObject(value)) throw new UserError('presetValues')
   return Object.fromEntries(
     Object.entries(LIMITS).map(([key, { min, max }]) => {
-      const setting = value[key]
+      const setting = value[key] ?? ADDED_LATER[key as keyof MasterSettings]
       if (typeof setting !== 'number' || !(setting >= min && setting <= max)) throw new UserError('presetValues')
       return [key, setting]
     }),

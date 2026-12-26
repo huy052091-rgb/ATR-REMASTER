@@ -30,6 +30,15 @@ describe('preset files', () => {
   ])('refuses %s', (_, wrong) => {
     expect(() => parsePresets(file([preset, { ...preset, id: 'b', settings: { ...settings, ...wrong } }]))).toThrow('presetValues')
   })
+  it('reads files made before the vocal control, with it off', () => {
+    const { humanizeVocal: _, ...old } = settings
+    expect(parsePresets(file([{ ...preset, settings: old }]))[0].settings).toEqual({ ...old, humanizeVocal: 0 })
+  })
+  it('keeps the vocal control and checks its range', () => {
+    const withVocal = (humanizeVocal: unknown) => file([{ ...preset, settings: { ...settings, humanizeVocal } }])
+    expect(parsePresets(withVocal(35))[0].settings.humanizeVocal).toBe(35)
+    expect(() => parsePresets(withVocal(101))).toThrow('presetValues')
+  })
   it('replaces a preset with the same id and keeps its place', () => {
     const other = { ...preset, id: 'other' }
     const update = { ...preset, name: 'New' }

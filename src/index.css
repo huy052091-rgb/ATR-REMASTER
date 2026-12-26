@@ -14,6 +14,7 @@
   html { color-scheme: dark; background: var(--color-night); }
   body {
     min-height: 100dvh;
+    overflow-x: hidden;
     color: var(--color-zinc-100);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
