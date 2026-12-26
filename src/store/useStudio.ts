@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { AbPlayer, type AbMode } from '../audio/abPlayer'
 import { calibrate, renderPreLimiter, type AnalysisResult } from '../audio/analysis'
+import { diagnose, type Diagnosis } from '../audio/audioAnalyzer'
 import { decodeFile } from '../audio/decode'
 import { analyseSource, exportMaster, masteredName, type ExportFormat, type Master } from '../audio/master'
 import { PRESETS, type MasterSettings } from '../audio/presets'
@@ -33,11 +34,14 @@ interface StudioState {
    * Empty until the listener picks one, which means the default preset.
    */
   presetIds: readonly string[]
-  /** What the stacked presets give, before any slider is moved. */
+  /** The settings come from this song's diagnosis instead of from presets. */
+  autoFixed: boolean
+  /** What the presets or the diagnosis give, before any slider is moved. */
   presetSettings: MasterSettings
   settings: MasterSettings
   format: ExportFormat
   dry: AnalysisResult | null
+  diagnosis: Diagnosis | null
   wet: AnalysisResult | null
   measuring: boolean
   exporting: boolean
@@ -55,6 +59,8 @@ interface StudioState {
   resetPresets(): void
   /** Applies the stack again, after the presets in it have changed. */
   refreshPresets(): void
+  /** Replaces all settings with those suggested for this song, and plays the result. */
+  autoFix(): Promise<void>
   resetSetting(key: keyof MasterSettings): void
   changeSetting(key: keyof MasterSettings, value: number): void
   setFormat(format: ExportFormat): void
@@ -108,7 +114,7 @@ export const useStudio = create<StudioState>()((set, get) => {
   function stackPresets(presetIds: readonly string[]): void {
     const [base = PRESETS[0].id, ...layers] = presetIds
     const presetSettings = stackSettings([settingsOf(base), ...layers.map((id) => settingsOf(id))])
-    set({ presetIds, presetSettings })
+    set({ presetIds, presetSettings, autoFixed: false })
     applySettings(presetSettings, 0)
   }
 
@@ -124,10 +130,12 @@ export const useStudio = create<StudioState>()((set, get) => {
     match: true,
     volume: 0.9,
     presetIds: [],
+    autoFixed: false,
     presetSettings: PRESETS[0].settings,
     settings: PRESETS[0].settings,
     format: 'wav24',
     dry: null,
+    diagnosis: null,
     wet: null,
     measuring: false,
     exporting: false,
@@ -164,7 +172,7 @@ export const useStudio = create<StudioState>()((set, get) => {
         next.onEnded = () => set({ playing: false })
         player = next
         source = buffer
-        set({ dry, duration: buffer.duration, sampleRate: buffer.sampleRate })
+        set({ dry, diagnosis: diagnose(dry.tone, dry.lufs, dry.truePeakDb), duration: buffer.duration, sampleRate: buffer.sampleRate })
         await measure()
         if (token === loadToken) set({ status: 'ready' })
       } catch (cause) {
@@ -185,9 +193,11 @@ export const useStudio = create<StudioState>()((set, get) => {
       player = null
       source = null
       set({
-        status: 'empty', error: null, fileName: '', playing: false, dry: null, wet: null,
+        status: 'empty', error: null, fileName: '', playing: false, dry: null, diagnosis: null, wet: null,
         measuring: false, exported: null, duration: 0,
       })
+      // Settings made for this song would be wrong for the next one.
+      if (get().autoFixed) get().resetPresets()
     },
 
     async togglePlay() {
@@ -227,6 +237,16 @@ export const useStudio = create<StudioState>()((set, get) => {
 
     refreshPresets() {
       stackPresets(get().presetIds)
+    },
+
+    async autoFix() {
+      const { diagnosis, status, playing, setMode, togglePlay } = get()
+      if (!diagnosis || status !== 'ready') return
+      const presetSettings = diagnosis.recommendedParams
+      set({ presetIds: [], presetSettings, autoFixed: true })
+      applySettings(presetSettings, 0)
+      setMode('wet')
+      if (!playing) await togglePlay()
     },
 
     resetSetting(key) {

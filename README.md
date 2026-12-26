@@ -45,6 +45,7 @@ File đến 5 MB dùng multipart upload, file lớn hơn dùng resumable upload 
 Cân mức về −18 LUFS → cắt 300 Hz và EQ → de-esser động 6,5–10 kHz → gom Mid/Side 250 Hz–4 kHz (Humanize Vocal) → mở rộng Mid/Side trên 5 kHz → WaveShaper → gain → limiter nhìn trước (−1 dBTP).
 
 - `src/audio/kernels.ts`: de-esser, limiter, đo LUFS (BS.1770-4) và true peak. Worklet, worker và test dùng chung file này.
+- `src/audio/audioAnalyzer.ts`: chẩn đoán bài (đục, chói, độ hẹp, độ lớn) và thông số cho nút Auto-Fix. Ngưỡng lấy từ số đo của 40 bài Suno và 40 bài người làm.
 - `src/audio/humanize.ts`: mức của từng phần trong Humanize Vocal (0–100). File preset cũ không có thông số này được hiểu là 0.
 - `src/audio/dspChain.ts`: nối chuỗi xử lý, render offline, đo độ trễ của chuỗi.
 - `src/audio/abPlayer.ts`: phát song song bản gốc và bản master, đã bù trễ, crossfade 15 ms.

@@ -1,6 +1,7 @@
 import { useI18n } from '../i18n/useLanguage'
 import { useStudio } from '../store/useStudio'
 import { Sliders } from './Controls'
+import { Diagnosis } from './Diagnosis'
 import { MeterRack } from './MeterRack'
 import { Presets } from './Presets'
 import { Spectrum } from './Spectrum'
@@ -9,11 +10,11 @@ import { Waveform } from './Waveform'
 
 export function SingleView({ dragging, onPick }: { dragging: boolean; onPick(): void }) {
   const { t, formatNumber } = useI18n()
-  const { status, fileName, sampleRate } = useStudio()
+  const { status, fileName, sampleRate, diagnosis } = useStudio()
   return (
-    <main className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
-        <section aria-label={t.waveform} className="glass flex min-h-48 min-w-0 flex-col p-3 lg:min-h-28">
+    <main className="flex flex-1 flex-col gap-3 lg:gap-2.5">
+      <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
+        <section aria-label={t.waveform} className="glass flex min-h-48 min-w-0 flex-col p-3 lg:min-h-24">
           {status === 'ready' ? (
             <>
               <p className="mb-2 flex justify-between gap-4 text-sm">
@@ -40,7 +41,7 @@ export function SingleView({ dragging, onPick }: { dragging: boolean; onPick(): 
             </button>
           )}
         </section>
-        <section aria-label={t.spectrum} className="glass flex min-h-48 min-w-0 flex-col p-3 lg:min-h-28">
+        <section aria-label={t.spectrum} className="glass flex min-h-48 min-w-0 flex-col p-3 lg:min-h-24">
           <p className="mb-2 flex flex-wrap gap-x-4 text-xs" aria-hidden="true">
             <span className="text-amber-400">{t.original}</span>
             <span className="text-cyan-400">{t.master}</span>
@@ -49,6 +50,7 @@ export function SingleView({ dragging, onPick }: { dragging: boolean; onPick(): 
           <div className="relative flex-1"><Spectrum /></div>
         </section>
       </div>
+      {status === 'ready' && diagnosis && <Diagnosis result={diagnosis} />}
       <Transport />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
         <div className="flex min-w-0 flex-col gap-3 lg:gap-2">

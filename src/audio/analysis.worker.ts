@@ -1,3 +1,4 @@
+import { measureTone } from './audioAnalyzer'
 import { dbToGain, integratedLufs, peakEnvelope, solveMakeup } from './kernels'
 import type { WorkerRequest, WorkerResult } from './analysis'
 
@@ -8,9 +9,14 @@ scope.onmessage = ({ data }: MessageEvent<WorkerRequest & { id: number }>) => {
   let result: WorkerResult
   if (limit) {
     const solved = solveMakeup(left, right, sampleRate, limit.targetLufs, dbToGain(limit.ceilingDb))
-    result = { ...solved, peaks: peakEnvelope(solved.left, solved.right, columns) }
+    result = { ...solved, peaks: peakEnvelope(solved.left, solved.right, columns), tone: null }
   } else {
-    result = { left, right, makeupDb: 0, lufs: integratedLufs(left, right, sampleRate), peaks: peakEnvelope(left, right, columns) }
+    result = {
+      left, right, makeupDb: 0,
+      lufs: integratedLufs(left, right, sampleRate),
+      peaks: peakEnvelope(left, right, columns),
+      tone: measureTone(left, right, sampleRate),
+    }
   }
   // The samples are handed back, not copied.
   scope.postMessage({ id, result }, [result.left.buffer, result.right.buffer])

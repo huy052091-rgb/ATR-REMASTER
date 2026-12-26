@@ -1,5 +1,6 @@
 import AnalysisWorker from './analysis.worker?worker'
 import { renderChain } from './dspChain'
+import type { ToneMeasurement } from './audioAnalyzer'
 import { CEILING_DBTP, type MasterSettings } from './presets'
 import { measureTruePeakDb } from './truePeak'
 
@@ -18,12 +19,18 @@ export interface WorkerResult {
   makeupDb: number
   lufs: number
   peaks: Float32Array
+  /** Measured on a song as it was opened, not on a master. */
+  tone: ToneMeasurement | null
 }
 
 export interface AnalysisResult {
   lufs: number
   truePeakDb: number
   peaks: Float32Array
+}
+
+export interface SourceAnalysis extends AnalysisResult {
+  tone: ToneMeasurement
 }
 
 /** Limiter setup for one song, and the finished samples it gives. */
@@ -72,9 +79,9 @@ function runWorker(buffer: AudioBuffer, limit?: WorkerRequest['limit']): Promise
   })
 }
 
-export async function analyseBuffer(buffer: AudioBuffer): Promise<AnalysisResult> {
-  const { left, right, lufs, peaks } = await runWorker(buffer)
-  return { lufs, peaks, truePeakDb: await measureTruePeakDb(left, right, buffer.sampleRate) }
+export async function analyseBuffer(buffer: AudioBuffer): Promise<SourceAnalysis> {
+  const { left, right, lufs, peaks, tone } = await runWorker(buffer)
+  return { lufs, peaks, tone: tone!, truePeakDb: await measureTruePeakDb(left, right, buffer.sampleRate) }
 }
 
 /** Everything before the limiter. `extraFrames` makes room for the chain's delay. */

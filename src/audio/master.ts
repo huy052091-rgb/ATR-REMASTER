@@ -1,5 +1,5 @@
 import { UserError } from '../errors'
-import { analyseBuffer, calibrate, renderPreLimiter, type AnalysisResult } from './analysis'
+import { analyseBuffer, calibrate, renderPreLimiter, type SourceAnalysis } from './analysis'
 import { decodeFile } from './decode'
 import { measureChainLatency } from './dspChain'
 import Mp3Worker from './mp3.worker?worker'
@@ -29,7 +29,7 @@ export const masteredName = (fileName: string, format: ExportFormat) =>
   `${fileName.replace(/\.[^.]+$/, '')}_Mastered.${format === 'mp3' ? 'mp3' : 'wav'}`
 
 /** Loudness of a song, refusing one with nothing to master. */
-export async function analyseSource(buffer: AudioBuffer): Promise<AnalysisResult> {
+export async function analyseSource(buffer: AudioBuffer): Promise<SourceAnalysis> {
   const result = await analyseBuffer(buffer)
   if (!Number.isFinite(result.lufs)) throw new UserError('silent')
   return result

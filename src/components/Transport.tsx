@@ -41,7 +41,7 @@ export function Transport() {
   const { status, playing, mode, match, volume, togglePlay, setMode, setMatch, setVolume } = useStudio()
   const ready = status === 'ready'
   return (
-    <section aria-label={t.playback} className="glass flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-2.5">
+    <section aria-label={t.playback} className="glass flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-2.5 lg:py-1">
       <button
         type="button"
         onClick={() => void togglePlay()}

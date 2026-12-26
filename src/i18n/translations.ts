@@ -3,6 +3,12 @@ import type { PresetId } from '../audio/presets'
 /** Longest song accepted. It is part of a message, so it lives beside the text. */
 export const MAX_MINUTES = 15
 
+/** Joins the parts with commas and starts with a capital letter. */
+const sentence = (parts: string[]) => {
+  const text = parts.join(', ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 const en = {
   language: 'Language',
 
@@ -33,6 +39,34 @@ const en = {
   bass: 'Bass',
   vocal: 'Vocal',
   treble: 'Treble',
+
+  // Diagnosis of the open song
+  diagnosis: {
+    title: 'AI Track Diagnosis',
+    before: 'original song',
+    fix: '✨ Auto-Fix for Beginners',
+    fixed: '✓ Fixed for this song',
+    found: (problems: string[]) => `${sentence(problems)}. Ready to optimize.`,
+    allGood: 'This song is already well balanced. Auto-Fix will barely change it.',
+    onlyLoudness: 'The tone is already well balanced. Only the loudness needs work.',
+    applied: (changes: string) => `Applied: ${changes}. Switch A/B to compare.`,
+    mud: 'Low-mids',
+    mudLevel: { clean: 'Clean', slight: 'Slightly Muddy', heavy: 'Heavy Mud' },
+    mudProblem: { slight: 'the low-mids are a little muddy', heavy: 'the low-mids are very muddy' },
+    harsh: 'Highs',
+    harshLevel: { smooth: 'Smooth', harsh: 'Harsh Sibilance' },
+    harshProblem: 'vocals and hi-hats sound sharp',
+    width: 'Stereo',
+    widthLevel: { good: 'Wide enough', narrow: 'Narrow', mono: 'Mono' },
+    widthProblem: { narrow: 'the mix is almost mono', mono: 'the song is mono, which cannot be widened' },
+    loudness: 'Loudness',
+    loudnessLevel: {
+      good: () => 'On target',
+      quiet: (gap: string) => `${gap} too quiet`,
+      loud: (gap: string) => `${gap} too loud`,
+      peaks: () => 'Peaks too high',
+    } satisfies Record<string, (gap: string) => string>,
+  },
 
   // Playback
   playback: 'Playback and comparison',
@@ -205,6 +239,33 @@ const vi: Translation = {
   bass: 'Trầm',
   vocal: 'Giọng hát',
   treble: 'Cao',
+
+  diagnosis: {
+    title: 'Phân tích & Gợi ý tự động',
+    before: 'bản gốc',
+    fix: '✨ Tự động cân chỉnh cho bài này',
+    fixed: '✓ Đã cân chỉnh cho bài này',
+    found: (problems) => `${sentence(problems)}. Đã sẵn sàng tối ưu.`,
+    allGood: 'Bài này đã cân bằng tốt. Tự động cân chỉnh gần như không đổi gì.',
+    onlyLoudness: 'Âm sắc đã cân bằng tốt. Chỉ cần chỉnh lại độ lớn.',
+    applied: (changes) => `Đã áp dụng: ${changes}. Bấm A/B để so sánh.`,
+    mud: 'Âm trầm',
+    mudLevel: { clean: 'Sạch', slight: 'Hơi đục', heavy: 'Rất đục' },
+    mudProblem: { slight: 'âm trầm hơi đục', heavy: 'âm trầm ù và đục' },
+    harsh: 'Dải cao',
+    harshLevel: { smooth: 'Mượt', harsh: 'Chói, gắt' },
+    harshProblem: 'giọng hát và hi-hat hơi gắt',
+    width: 'Không gian',
+    widthLevel: { good: 'Đủ rộng', narrow: 'Bị hẹp', mono: 'Mono' },
+    widthProblem: { narrow: 'bản phối gần như mono', mono: 'bài là mono nên không mở rộng được' },
+    loudness: 'Độ lớn',
+    loudnessLevel: {
+      good: () => 'Đạt chuẩn',
+      quiet: (gap) => `Nhỏ hơn ${gap}`,
+      loud: (gap) => `To hơn ${gap}`,
+      peaks: () => 'Đỉnh quá cao',
+    },
+  },
 
   playback: 'Phát và so sánh',
   play: 'Phát',

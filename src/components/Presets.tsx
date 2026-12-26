@@ -22,7 +22,9 @@ type Notice = { imported: number } | { error: ErrorCode }
 function usePlace(): (key: string) => string | null {
   const { t } = useI18n()
   const presetIds = useStudio((s) => s.presetIds)
+  const autoFixed = useStudio((s) => s.autoFixed)
   return (key) => {
+    if (autoFixed) return null
     if (presetIds.length === 0) return key === PRESETS[0].id ? t.stackDefault : null
     const index = presetIds.indexOf(key)
     return index < 0 ? null : index === 0 ? t.stackBase : t.stackLayer(index + 1)
@@ -138,11 +140,12 @@ function ExportDialog({ suggested, onClose }: { suggested: string; onClose(): vo
   )
 }
 
-/** Names of the stacked presets, base first. */
+/** Names of the stacked presets, base first, or the song that Auto-Fix has set everything for. */
 function useStackNames(): string[] {
   const { language } = useI18n()
-  const presetIds = useStudio((s) => s.presetIds)
+  const { presetIds, autoFixed, fileName } = useStudio()
   const custom = usePresets((s) => s.custom)
+  if (autoFixed) return [`Auto-Fix: ${fileName.replace(/\.[^.]+$/, '')}`]
   return (presetIds.length > 0 ? presetIds : [PRESETS[0].id]).map((key) => {
     const imported = custom.find(({ id }) => customKey(id) === key)
     return imported ? presetName(imported, language) : PRESETS.find(({ id }) => id === key)?.name ?? key
@@ -152,16 +155,16 @@ function useStackNames(): string[] {
 /** The stack in one line, with the way back to the default. */
 function StackLine() {
   const { t } = useI18n()
-  const { presetIds, settings, presetSettings, resetPresets } = useStudio()
+  const { presetIds, autoFixed, settings, presetSettings, resetPresets } = useStudio()
   const names = useStackNames()
   const edited = !sameSettings(settings, presetSettings)
-  const text = names.map((name, i) => `${name} (${presetIds.length === 0 ? t.stackDefault : i === 0 ? t.stackBase : t.stackAdded})`).join(' + ')
+  const text = autoFixed ? names[0] : names.map((name, i) => `${name} (${presetIds.length === 0 ? t.stackDefault : i === 0 ? t.stackBase : t.stackAdded})`).join(' + ')
   return (
     <div className="flex min-h-5 items-center justify-between gap-3 px-1 text-xs leading-5">
       <p role="status" title={text} className="min-w-0 text-zinc-300 md:truncate">
         <span className="text-zinc-400">{t.stackMixing}</span> <span className="font-semibold text-cyan-300">{text}</span>{edited && `, ${t.stackEdited}`}
       </p>
-      {(presetIds.length > 0 || edited) && (
+      {(presetIds.length > 0 || autoFixed || edited) && (
         <button type="button" onClick={resetPresets} className="shrink-0 font-semibold whitespace-nowrap text-zinc-300 underline decoration-zinc-600 underline-offset-4 hover:text-white disabled:opacity-50 max-md:py-2">
           {t.stackReset}
         </button>
