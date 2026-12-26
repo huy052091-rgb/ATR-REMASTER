@@ -1,5 +1,7 @@
 import { CEILING_DBTP } from '../audio/presets'
-import { formatLevel } from '../format'
+import { useMemo } from 'react'
+import type { Translation } from '../i18n/translations'
+import { useI18n } from '../i18n/useLanguage'
 import { getPlayer, reduction, useStudio } from '../store/useStudio'
 import { CANVAS_FONT, COLORS, useCanvas, type Draw } from '../ui/canvas'
 
@@ -11,7 +13,8 @@ const HOLD_MS = 1200
 const FALL = 1.4
 
 interface Meter {
-  label: string
+  /** A fixed letter, or the name of a translated text. */
+  label: 'A' | 'B' | 'deEssShort' | 'limiterShort'
   min: number
   max: number
   color: string
@@ -23,7 +26,7 @@ interface Meter {
 }
 
 interface Group {
-  title: string
+  title: 'LUFS' | 'dBTP' | 'reduction'
   ticks: number[]
   meters: Meter[]
 }
@@ -50,16 +53,18 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    title: 'Giảm dB',
+    title: 'reduction',
     ticks: [0, 3, 6, 9, 12],
     meters: [
-      { ...cut, label: 'Chói', color: '#e879f9', read: () => reduction.deEss },
-      { ...cut, label: 'Lim', color: COLORS.bright, read: () => reduction.limiter },
+      { ...cut, label: 'deEssShort', color: '#e879f9', read: () => reduction.deEss },
+      { ...cut, label: 'limiterShort', color: COLORS.bright, read: () => reduction.limiter },
     ],
   },
 ]
 
-function createDraw(): Draw {
+function createDraw(t: Translation): Draw {
+  const text = (label: Meter['label'] | Group['title']) =>
+    label === 'deEssShort' || label === 'limiterShort' || label === 'reduction' ? t[label] : label
   const state = GROUPS.flatMap(({ meters }) => meters.map(() => ({ level: 0, hold: 0, heldAt: 0 })))
   let last = performance.now()
 
@@ -81,7 +86,7 @@ function createDraw(): Draw {
       const { min, max, hanging } = meters[0]
       g.fillStyle = COLORS.text
       g.textAlign = 'center'
-      g.fillText(title, left + 30 + bar + 3, 10)
+      g.fillText(text(title), left + 30 + bar + 3, 10)
       g.textAlign = 'right'
       for (const tick of ticks) {
         const ratio = (tick - min) / (max - min)
@@ -111,27 +116,26 @@ function createDraw(): Draw {
         g.globalAlpha = 1
         g.fillStyle = COLORS.text
         g.textAlign = 'center'
-        g.fillText(meter.label, x + bar / 2, height - 4)
+        g.fillText(text(meter.label), x + bar / 2 + (hanging ? (m === 0 ? -5 : 5) : 0), height - 4)
       })
     })
   }
 }
 
-const draw = createDraw()
-
 export function MeterRack() {
+  const { t, formatLevel } = useI18n()
   const { dry, wet, measuring, settings, status, exported } = useStudio()
-  const canvasRef = useCanvas(draw)
+  const canvasRef = useCanvas(useMemo(() => createDraw(t), [t]))
   const short = !measuring && wet !== null && settings.targetLufs - wet.lufs > 0.3
   const rows = [
-    { name: 'Gốc', result: dry, color: 'text-amber-400', dim: false },
-    { name: 'Master', result: wet, color: 'text-cyan-400', dim: measuring },
+    { name: t.original, result: dry, color: 'text-amber-400', dim: false },
+    { name: t.master, result: wet, color: 'text-cyan-400', dim: measuring },
   ]
   return (
-    <section aria-label="Đồng hồ đo" className="glass flex min-h-80 flex-col gap-2 px-4 py-3 lg:min-h-0">
+    <section aria-label={t.meters} className="glass flex min-h-80 flex-col gap-2 px-4 py-3 lg:min-h-0">
       <table className="w-full text-sm">
         <thead className="sr-only">
-          <tr><th>Bản</th><th>Độ lớn cả bài</th><th>True peak</th></tr>
+          <tr><th>{t.version}</th><th>{t.integrated}</th><th>{t.truePeak}</th></tr>
         </thead>
         <tbody>
           {rows.map(({ name, result, color, dim }) => (
@@ -154,16 +158,16 @@ export function MeterRack() {
       <div className="relative min-h-40 flex-1 lg:min-h-0">
         <canvas
           ref={canvasRef} role="img" className="absolute inset-0 block size-full"
-          aria-label="Đồng hồ LED: độ lớn tức thời, true peak, mức giảm chói và mức nén của limiter"
+          aria-label={t.metersHint}
         />
       </div>
       <p role="status" className="min-h-4 text-xs text-zinc-400">
         {status === 'ready' && measuring
-          ? 'Đang đo lại độ lớn…'
+          ? t.measuring
           : exported
-            ? <>Đã xuất: <span className="num">{formatLevel(exported.lufs)} LUFS, {formatLevel(exported.truePeakDb)} dBTP</span></>
+            ? <>{t.exported} <span className="num">{formatLevel(exported.lufs)} LUFS, {formatLevel(exported.truePeakDb)} dBTP</span></>
             : short
-              ? 'Chưa chạm độ lớn đích: limiter dừng ở đây để tránh méo tiếng.'
+              ? t.belowTarget
               : ''}
       </p>
     </section>

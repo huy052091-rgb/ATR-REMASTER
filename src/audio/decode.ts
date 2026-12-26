@@ -1,7 +1,7 @@
 import { UserError } from '../errors'
+import { MAX_MINUTES } from '../i18n/translations'
 
 const DEFAULT_RATE = 48000
-const MAX_MINUTES = 15
 const MP3_RATES: Record<number, readonly number[]> = {
   3: [44100, 48000, 32000],
   2: [22050, 24000, 16000],
@@ -106,9 +106,9 @@ export async function decodeFile(file: File): Promise<AudioBuffer> {
   try {
     buffer = await ctx.decodeAudioData(data)
   } catch {
-    throw new UserError('Trình duyệt không đọc được file này. Hãy dùng WAV, MP3, FLAC hoặc M4A.')
+    throw new UserError('unreadable')
   }
-  if (buffer.duration < 0.5) throw new UserError('File quá ngắn. Cần ít nhất nửa giây âm thanh.')
-  if (buffer.duration > MAX_MINUTES * 60) throw new UserError(`File dài hơn ${MAX_MINUTES} phút. Hãy cắt ngắn trước khi nạp.`)
+  if (buffer.duration < 0.5) throw new UserError('tooShort')
+  if (buffer.duration > MAX_MINUTES * 60) throw new UserError('tooLong')
   return buffer
 }

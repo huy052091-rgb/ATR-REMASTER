@@ -31,7 +31,7 @@ export const masteredName = (fileName: string, format: ExportFormat) =>
 /** Loudness of a song, refusing one with nothing to master. */
 export async function analyseSource(buffer: AudioBuffer): Promise<AnalysisResult> {
   const result = await analyseBuffer(buffer)
-  if (!Number.isFinite(result.lufs)) throw new UserError('File này gần như im lặng nên không có gì để master.')
+  if (!Number.isFinite(result.lufs)) throw new UserError('silent')
   return result
 }
 
@@ -82,7 +82,7 @@ export async function exportMaster(
     const decoded = await decodeAt(blob, rate)
     const truePeakDb = await measureTruePeakDb(decoded.getChannelData(0), decoded.getChannelData(1), rate)
     if (truePeakDb <= CEILING_DBTP) return { blob, lufs: master.lufs, truePeakDb }
-    if (pass === MAX_ENCODES) throw new UserError('MP3 của bài này vẫn vượt −1 dBTP sau nhiều lần nén. Hãy giảm độ lớn đích hoặc xuất WAV.')
+    if (pass === MAX_ENCODES) throw new UserError('mp3Peak')
     limitDb -= truePeakDb - CEILING_DBTP + 0.05
   }
 }

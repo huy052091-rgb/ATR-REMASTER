@@ -3,7 +3,7 @@ import { masteredName } from '../audio/master'
 import { useBatch } from '../batch/useBatch'
 import { buildZip } from '../batch/zip'
 import { downloadBlob } from '../download'
-import { userMessage } from '../errors'
+import { errorCode } from '../errors'
 import { useStudio } from '../store/useStudio'
 
 export function useZipDownload() {
@@ -16,7 +16,7 @@ export function useZipDownload() {
         result ? [{ name: masteredName(file.name, result.format), blob: result.blob }] : [])
       downloadBlob(await buildZip(entries), 'Suno_Mastered.zip')
     } catch (cause) {
-      useStudio.setState({ error: userMessage(cause, 'Không tạo được file ZIP. Hãy tải lẻ từng bài.') })
+      useStudio.setState({ error: errorCode(cause, 'zipFailed') })
     }
     setZipping(false)
   }

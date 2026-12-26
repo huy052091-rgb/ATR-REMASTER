@@ -40,13 +40,13 @@ describe('batch queue', () => {
 
   it('marks a broken song and carries on', async () => {
     const s = store(async (...args) => {
-      if (args[0].name === 'bad.mp3') throw new UserError('Hỏng')
+      if (args[0].name === 'bad.mp3') throw new UserError('silent')
       return ok(...args)
     })
     s.getState().add(files('bad.mp3', 'good.mp3'))
     await s.getState().start(vpop, 'mp3')
     expect(statuses(s)).toEqual(['error', 'done'])
-    expect(s.getState().items[0].error).toBe('Hỏng')
+    expect(s.getState().items[0].error).toBe('silent')
   })
 
   it('redoes only songs that do not match the controls', async () => {

@@ -2,6 +2,8 @@ import { useMemo } from 'react'
 import type { AbMode, AbPlayer } from '../audio/abPlayer'
 import { toneResponseDb } from '../audio/dspChain'
 import { gainToDb } from '../audio/kernels'
+import type { Translation } from '../i18n/translations'
+import { useI18n } from '../i18n/useLanguage'
 import { getPlayer, useStudio } from '../store/useStudio'
 import { CANVAS_FONT, COLORS, useCanvas, type Draw } from '../ui/canvas'
 
@@ -16,12 +18,12 @@ const CURVE_POINTS = 160
 const AXIS = 18
 
 const GRID = [[60, '60'], [250, '250'], [1000, '1k'], [4000, '4k'], [10000, '10k']] as const
-const ZONES = [['Bass', 25, 250], ['Vocal', 250, 4000], ['Treble', 4000, 20000]] as const
+const ZONES = [['bass', 25, 250], ['vocal', 250, 4000], ['treble', 4000, 20000]] as const
 
 const ratioOf = (hz: number) => Math.log(hz / MIN_HZ) / Math.log(MAX_HZ / MIN_HZ)
 const hzAt = (ratio: number) => MIN_HZ * (MAX_HZ / MIN_HZ) ** ratio
 
-function createDraw(curve: Float32Array): Draw {
+function createDraw(curve: Float32Array, t: Translation): Draw {
   let bins: Float32Array<ArrayBuffer> | null = null
 
   /** Traces one version's spectrum, level-matched the way it is heard. */
@@ -96,21 +98,22 @@ function createDraw(curve: Float32Array): Draw {
     g.setLineDash([])
 
     g.fillStyle = COLORS.text
-    for (const [label, from, to] of ZONES) g.fillText(label, ((ratioOf(from) + ratioOf(to)) / 2) * width, 12)
+    for (const [zone, from, to] of ZONES) g.fillText(t[zone], ((ratioOf(from) + ratioOf(to)) / 2) * width, 12)
   }
 }
 
 export function Spectrum() {
+  const { t } = useI18n()
   const settings = useStudio((s) => s.settings)
   const draw = useMemo(() => {
     const frequencies = Float32Array.from({ length: CURVE_POINTS }, (_, i) => hzAt(i / (CURVE_POINTS - 1)))
-    return createDraw(toneResponseDb(settings, frequencies, 48000))
-  }, [settings])
+    return createDraw(toneResponseDb(settings, frequencies, 48000), t)
+  }, [settings, t])
   const canvasRef = useCanvas(draw)
   return (
     <canvas
       ref={canvasRef} role="img" className="absolute inset-0 block size-full"
-      aria-label="Phổ tần số thời gian thực của bản gốc và bản master, kèm đường EQ"
+      aria-label={t.spectrumHint}
     />
   )
 }

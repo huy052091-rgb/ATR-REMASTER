@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import type { ExportFormat, Master, SourceInfo } from '../audio/master'
 import { sameSettings, type MasterSettings } from '../audio/presets'
-import { userMessage } from '../errors'
+import { errorCode } from '../errors'
+import type { ErrorCode } from '../i18n/translations'
 
 export type ItemStatus = 'waiting' | 'working' | 'done' | 'error'
 
@@ -11,7 +12,7 @@ export interface BatchItem {
   status: ItemStatus
   duration: number | null
   sourceLufs: number | null
-  error: string | null
+  error: ErrorCode | null
   result: (Master & { settings: MasterSettings; format: ExportFormat }) | null
 }
 
@@ -93,7 +94,7 @@ export function createBatchStore(master: MasterFn, probe: (file: File) => Promis
               patch(next.id, { duration, sourceLufs: lufs }))
             patch(next.id, { status: 'done', result: { ...result, settings, format } })
           } catch (cause) {
-            patch(next.id, { status: 'error', error: userMessage(cause, 'Không xử lý được bài này. Hãy chạy lại, hoặc thử riêng bài này.') })
+            patch(next.id, { status: 'error', error: errorCode(cause, 'batchFailed') })
           }
         }
         set({ running: false, stopping: false })

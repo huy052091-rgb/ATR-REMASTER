@@ -5,7 +5,8 @@ import { decodeFile } from '../audio/decode'
 import { analyseSource, exportMaster, masteredName, type ExportFormat, type Master } from '../audio/master'
 import { presetById, type MasterSettings, type PresetId } from '../audio/presets'
 import { downloadBlob } from '../download'
-import { userMessage } from '../errors'
+import { errorCode } from '../errors'
+import type { ErrorCode } from '../i18n/translations'
 
 const RECALIBRATE_DELAY_MS = 350
 
@@ -15,7 +16,7 @@ export type View = 'single' | 'batch'
 interface StudioState {
   view: View
   status: Status
-  error: string | null
+  error: ErrorCode | null
   fileName: string
   duration: number
   sampleRate: number
@@ -75,7 +76,7 @@ export const useStudio = create<StudioState>()((set, get) => {
       set({ wet: { lufs, truePeakDb, peaks }, measuring: false })
     } catch (cause) {
       console.error(cause)
-      if (token === measureToken) set({ measuring: false, error: 'Không đo được độ lớn của bản master. Hãy tải lại trang rồi thử lại.' })
+      if (token === measureToken) set({ measuring: false, error: 'measureFailed' })
     }
   }
 
@@ -146,7 +147,7 @@ export const useStudio = create<StudioState>()((set, get) => {
         if (token !== loadToken) return
         set({
           status: 'empty',
-          error: userMessage(cause, 'Không mở được bài này. Hãy tải lại trang hoặc thử trình duyệt mới hơn.'),
+          error: errorCode(cause, 'openFailed'),
         })
       }
     },
@@ -216,7 +217,7 @@ export const useStudio = create<StudioState>()((set, get) => {
         downloadBlob(result.blob, masteredName(fileName, format))
         set({ exporting: false, exported: get().settings === settings ? result : null })
       } catch (cause) {
-        set({ exporting: false, error: userMessage(cause, 'Xuất file thất bại, thường do máy hết bộ nhớ. Hãy đóng bớt tab rồi thử lại.') })
+        set({ exporting: false, error: errorCode(cause, 'exportFailed') })
       }
     },
   }

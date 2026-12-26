@@ -1,9 +1,15 @@
-/** An error whose message is written for the listener. */
-export class UserError extends Error {}
+import type { ErrorCode } from './i18n/translations'
 
-/** The message to show: the error's own if it was written for people, else the fallback. */
-export function userMessage(cause: unknown, fallback: string): string {
-  if (cause instanceof UserError) return cause.message
+/** A problem with a message for the listener, looked up in their language when shown. */
+export class UserError extends Error {
+  constructor(readonly code: ErrorCode) {
+    super(code)
+  }
+}
+
+/** The error's own code if it was made for people, else the fallback, with the cause logged. */
+export function errorCode(cause: unknown, fallback: ErrorCode): ErrorCode {
+  if (cause instanceof UserError) return cause.code
   console.error(cause)
   return fallback
 }

@@ -1,5 +1,6 @@
 import { useCallback, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { formatTime } from '../format'
+import { useI18n } from '../i18n/useLanguage'
 import { getPlayer, useStudio } from '../store/useStudio'
 import { COLORS, useCanvas, type Draw } from '../ui/canvas'
 
@@ -34,6 +35,7 @@ export function Waveform() {
   const sliderRef = useRef<HTMLDivElement>(null)
   /** Position under the finger while dragging; the seek happens on release. */
   const dragRef = useRef<number | null>(null)
+  const { t } = useI18n()
   const { mode, dry, wet, duration, seek } = useStudio()
   const peaks = (mode === 'dry' ? dry : (wet ?? dry))?.peaks
 
@@ -95,7 +97,7 @@ export function Waveform() {
       ref={sliderRef}
       role="slider"
       tabIndex={0}
-      aria-label="Vị trí phát"
+      aria-label={t.position}
       aria-valuemin={0}
       aria-valuemax={Math.round(duration)}
       aria-valuenow={0}

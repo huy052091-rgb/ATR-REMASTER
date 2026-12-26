@@ -32,7 +32,7 @@ export function uniqueNames(names: readonly string[]): string[] {
  */
 export async function buildZip(entries: readonly ZipEntry[]): Promise<Blob> {
   if (entries.reduce((sum, { blob }) => sum + blob.size + 1024, 0) > MAX_ZIP_BYTES) {
-    throw new UserError('Tổng dung lượng vượt 4 GB, quá giới hạn của file ZIP. Hãy tải lẻ từng bài hoặc xuất MP3.')
+    throw new UserError('zipTooBig')
   }
   const names = uniqueNames(entries.map(({ name }) => name))
   const songs: BlobPart[] = []

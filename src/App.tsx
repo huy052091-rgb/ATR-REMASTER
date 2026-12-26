@@ -3,6 +3,7 @@ import { useBatch } from './batch/useBatch'
 import { BatchView } from './components/BatchView'
 import { Header } from './components/Header'
 import { SingleView } from './components/SingleView'
+import { useI18n } from './i18n/useLanguage'
 import { useStudio } from './store/useStudio'
 
 function useShortcuts() {
@@ -38,9 +39,13 @@ function openFiles(files: File[]): void {
 
 export function App() {
   const { view, error } = useStudio()
+  const { t, language } = useI18n()
   const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   useShortcuts()
+  useEffect(() => {
+    document.documentElement.lang = language
+  }, [language])
 
   const onDrop = (event: DragEvent) => {
     event.preventDefault()
@@ -63,14 +68,14 @@ export function App() {
       onDrop={onDrop}
     >
       <input
-        ref={inputRef} type="file" multiple accept="audio/*,.wav,.mp3,.m4a,.flac" className="hidden" aria-label="File nhạc"
+        ref={inputRef} type="file" multiple accept="audio/*,.wav,.mp3,.m4a,.flac" className="hidden" aria-label={t.audioFile}
         onChange={(e) => {
           openFiles([...(e.target.files ?? [])])
           e.target.value = ''
         }}
       />
       <Header onPick={pick} />
-      {error && <p role="alert" className="rounded-lg border border-peak/60 bg-peak/15 px-4 py-2 text-sm">{error}</p>}
+      {error && <p role="alert" className="rounded-lg border border-peak/60 bg-peak/15 px-4 py-2 text-sm">{t.errors[error]}</p>}
       <View dragging={dragging} onPick={pick} />
     </div>
   )
