@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useBatch } from './batch/useBatch'
+import { BatchView } from './components/BatchView'
 import { Presets, Sliders } from './components/Controls'
 import { ResultPanel } from './components/ResultPanel'
 import { Transport } from './components/Transport'
@@ -25,16 +27,25 @@ function useShortcuts() {
 }
 
 export function App() {
-  const { status, error, fileName, exporting, loadFile } = useStudio()
+  const { status, error, fileName, exporting, loadFile, close } = useStudio()
+  const { items, running, add, clear } = useBatch()
+  const batch = items.length > 0
   const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   useShortcuts()
 
+  /** One song opens the A/B player; several, or any added to a list, go to the queue. */
+  const openFiles = (files: File[]) => {
+    if (files.length === 0 || exporting) return
+    if (files.length === 1 && !batch) return void loadFile(files[0])
+    close()
+    add(files)
+  }
+
   const onDrop = (event: DragEvent) => {
     event.preventDefault()
     setDragging(false)
-    const file = event.dataTransfer.files[0]
-    if (file) void loadFile(file)
+    openFiles([...event.dataTransfer.files])
   }
   const pick = () => inputRef.current?.click()
 
@@ -51,17 +62,32 @@ export function App() {
       onDrop={onDrop}
     >
       <input
-        ref={inputRef} type="file" accept="audio/*,.wav,.mp3,.m4a,.flac" className="hidden" aria-label="File nhạc"
+        ref={inputRef} type="file" multiple accept="audio/*,.wav,.mp3,.m4a,.flac" className="hidden" aria-label="File nhạc"
         onChange={(e) => {
-          const file = e.target.files?.[0]
-          if (file) void loadFile(file)
+          openFiles([...(e.target.files ?? [])])
           e.target.value = ''
         }}
       />
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6 sm:py-8">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-extrabold tracking-tight">Suno Remaster Studio</h1>
-          {status === 'ready' && (
+          {batch && (
+            <div className="flex items-center gap-3">
+              <button
+                type="button" onClick={clear} disabled={running}
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-soft hover:text-ink disabled:opacity-50"
+              >
+                Xóa danh sách
+              </button>
+              <button
+                type="button" onClick={pick}
+                className="rounded-lg border border-ink px-3 py-2 text-sm font-semibold hover:bg-panel"
+              >
+                Thêm bài
+              </button>
+            </div>
+          )}
+          {!batch && status === 'ready' && (
             <div className="flex min-w-0 items-center gap-3">
               <span className="truncate text-sm">{fileName}</span>
               <button
@@ -76,7 +102,9 @@ export function App() {
 
         {error && <p role="alert" className="rounded-lg border-2 border-wet bg-white p-3">{error}</p>}
 
-        {status === 'ready' ? (
+        {batch ? (
+          <BatchView />
+        ) : status === 'ready' ? (
           <main className="space-y-5">
             <Waveform />
             <Transport />
@@ -98,7 +126,7 @@ export function App() {
               ) : (
                 <>
                   <span className="max-w-xl text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">Thả bài Suno vào đây</span>
-                  <span className="max-w-md text-soft">Dùng WAV nếu có, MP3 vẫn được. File được xử lý ngay trong trình duyệt và không rời khỏi máy của bạn.</span>
+                  <span className="max-w-md text-soft">Thả một bài để nghe thử A/B, hoặc nhiều bài để master hàng loạt. Nhận WAV, MP3, FLAC, M4A. File được xử lý ngay trong trình duyệt và không rời khỏi máy của bạn.</span>
                   <span className="rounded-lg bg-ink px-6 py-3 font-semibold text-white">Chọn file</span>
                 </>
               )}

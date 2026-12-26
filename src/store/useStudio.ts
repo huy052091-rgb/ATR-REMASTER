@@ -1,12 +1,13 @@
 import { create } from 'zustand'
 import { AbPlayer, type AbMode } from '../audio/abPlayer'
-import { analyseBuffer, calibrate, type AnalysisResult } from '../audio/analysis'
-import { sniffSampleRate } from '../audio/decode'
+import { calibrate, renderPreLimiter, type AnalysisResult } from '../audio/analysis'
+import { decodeFile } from '../audio/decode'
+import { analyseSource, exportMaster, masteredName, type ExportFormat, type Master } from '../audio/master'
 import { PRESETS, type MasterSettings, type PresetId } from '../audio/presets'
-import { exportMaster } from '../audio/wavExport'
+import { downloadBlob } from '../download'
+import { userMessage } from '../errors'
 
 const RECALIBRATE_DELAY_MS = 350
-const MAX_MINUTES = 15
 
 export type Status = 'empty' | 'loading' | 'ready'
 
@@ -22,11 +23,12 @@ interface StudioState {
   volume: number
   presetId: PresetId
   settings: MasterSettings
+  format: ExportFormat
   dry: AnalysisResult | null
   wet: AnalysisResult | null
   measuring: boolean
   exporting: boolean
-  exported: AnalysisResult | null
+  exported: Master | null
   loadFile(file: File): Promise<void>
   togglePlay(): Promise<void>
   seek(seconds: number): void
@@ -35,7 +37,10 @@ interface StudioState {
   setVolume(volume: number): void
   choosePreset(id: PresetId): void
   changeSetting(key: keyof MasterSettings, value: number): void
-  exportWav(): Promise<void>
+  setFormat(format: ExportFormat): void
+  exportSong(): Promise<void>
+  /** Puts the open song away and frees its memory. */
+  close(): void
 }
 
 // Audio objects stay outside the store: they are mutable and never rendered.
@@ -56,10 +61,13 @@ export const useStudio = create<StudioState>()((set, get) => {
     if (!source || !dry) return
     set({ measuring: true })
     try {
-      const wet = await calibrate(source, settings, dry.lufs)
+      const preLimiter = await renderPreLimiter(source, settings, dry.lufs)
       if (token !== measureToken) return
-      player?.setLoudness(dry.lufs, wet.lufs, wet.makeupDb)
-      set({ wet, measuring: false })
+      const master = await calibrate(preLimiter, settings.targetLufs)
+      if (token !== measureToken) return
+      player?.setMaster(dry.lufs, master)
+      const { lufs, truePeakDb, peaks } = master // the samples are not needed for playback
+      set({ wet: { lufs, truePeakDb, peaks }, measuring: false })
     } catch (cause) {
       console.error(cause)
       if (token === measureToken) set({ measuring: false, error: 'Không đo được độ lớn của bản master. Hãy tải lại trang rồi thử lại.' })
@@ -86,6 +94,7 @@ export const useStudio = create<StudioState>()((set, get) => {
     volume: 0.9,
     presetId: 'vpop',
     settings: presetById('vpop').settings,
+    format: 'wav24',
     dry: null,
     wet: null,
     measuring: false,
@@ -94,32 +103,16 @@ export const useStudio = create<StudioState>()((set, get) => {
 
     async loadFile(file) {
       if (get().exporting) return
-      const token = ++loadToken
-      measureToken++
-      clearTimeout(measureTimer)
-      void player?.dispose()
-      player = null
-      source = null
-      set({
-        status: 'loading', error: null, fileName: file.name, playing: false, dry: null, wet: null,
-        measuring: false, exported: null, duration: 0,
-      })
+      get().close()
+      const token = loadToken
+      set({ status: 'loading', fileName: file.name })
 
       let ctx: AudioContext | undefined
       try {
-        const data = await file.arrayBuffer()
-        ctx = new AudioContext({ sampleRate: sniffSampleRate(data), latencyHint: 'interactive' })
-        let buffer: AudioBuffer
-        try {
-          buffer = await ctx.decodeAudioData(data)
-        } catch {
-          throw new UserError('Trình duyệt không đọc được file này. Hãy dùng WAV hoặc MP3 tải từ Suno.')
-        }
-        if (buffer.duration < 0.5) throw new UserError('File quá ngắn. Cần ít nhất nửa giây âm thanh.')
-        if (buffer.duration > MAX_MINUTES * 60) throw new UserError(`File dài hơn ${MAX_MINUTES} phút. Hãy cắt ngắn trước khi tải lên.`)
-
-        const dry = await analyseBuffer(buffer)
-        if (!Number.isFinite(dry.lufs)) throw new UserError('File này gần như im lặng nên không có gì để master.')
+        const buffer = await decodeFile(file)
+        const dry = await analyseSource(buffer)
+        if (token !== loadToken) return
+        ctx = new AudioContext({ sampleRate: buffer.sampleRate, latencyHint: 'interactive' })
         const { settings, mode, match, volume } = get()
         const next = await AbPlayer.create(ctx, buffer, settings, dry.lufs)
         if (token !== loadToken) return void next.dispose()
@@ -137,12 +130,24 @@ export const useStudio = create<StudioState>()((set, get) => {
       } catch (cause) {
         if (ctx && ctx.state !== 'closed') void ctx.close()
         if (token !== loadToken) return
-        if (!(cause instanceof UserError)) console.error(cause)
         set({
           status: 'empty',
-          error: cause instanceof UserError ? cause.message : 'Không mở được bài này. Hãy tải lại trang hoặc thử trình duyệt mới hơn.',
+          error: userMessage(cause, 'Không mở được bài này. Hãy tải lại trang hoặc thử trình duyệt mới hơn.'),
         })
       }
+    },
+
+    close() {
+      loadToken++
+      measureToken++
+      clearTimeout(measureTimer)
+      void player?.dispose()
+      player = null
+      source = null
+      set({
+        status: 'empty', error: null, fileName: '', playing: false, dry: null, wet: null,
+        measuring: false, exported: null, duration: 0,
+      })
     },
 
     async togglePlay() {
@@ -180,26 +185,21 @@ export const useStudio = create<StudioState>()((set, get) => {
       applySettings({ ...get().settings, [key]: value }, RECALIBRATE_DELAY_MS)
     },
 
-    async exportWav() {
-      const { dry, settings, fileName, presetId, exporting, status } = get()
+    setFormat(format) {
+      set({ format, exported: null })
+    },
+
+    async exportSong() {
+      const { dry, settings, format, fileName, exporting, status } = get()
       if (!source || !dry || exporting || status !== 'ready') return
       set({ exporting: true, error: null, exported: null })
       try {
-        const { blob, measured } = await exportMaster(source, settings, dry.lufs)
-        const url = URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = `${fileName.replace(/\.[^.]+$/, '')} - remaster ${presetId}.wav`
-        link.click()
-        setTimeout(() => URL.revokeObjectURL(url), 60_000)
-        set({ exporting: false, exported: get().settings === settings ? measured : null })
+        const result = await exportMaster(source, settings, dry.lufs, format)
+        downloadBlob(result.blob, masteredName(fileName, format))
+        set({ exporting: false, exported: get().settings === settings ? result : null })
       } catch (cause) {
-        console.error(cause)
-        set({ exporting: false, error: 'Xuất file thất bại, thường do máy hết bộ nhớ. Hãy đóng bớt tab rồi thử lại.' })
+        set({ exporting: false, error: userMessage(cause, 'Xuất file thất bại, thường do máy hết bộ nhớ. Hãy đóng bớt tab rồi thử lại.') })
       }
     },
   }
 })
-
-/** An error whose message is written for the listener. */
-class UserError extends Error {}

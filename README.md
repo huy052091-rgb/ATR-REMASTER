@@ -27,6 +27,12 @@ Cân mức về −18 LUFS → cắt 300 Hz và EQ → de-esser động 6,5–10
 - `src/audio/kernels.ts`: de-esser, limiter, đo LUFS (BS.1770-4) và true peak. Worklet, worker và test dùng chung file này.
 - `src/audio/dspChain.ts`: nối chuỗi xử lý, render offline, đo độ trễ của chuỗi.
 - `src/audio/abPlayer.ts`: phát song song bản gốc và bản master, đã bù trễ, crossfade 15 ms.
+- `src/audio/truePeak.ts`: đo true peak bằng oversampling 4x. Nếu vượt −1 dBTP, trần limiter tự hạ và bài được tính lại.
+- `src/audio/wavExporter.ts`: WAV 24-bit và 16-bit kèm TPDF dither.
+- `src/audio/master.ts`: file vào, file master ra (WAV hoặc MP3 320 kbps). MP3 được giải mã lại để đo true peak.
+- `src/batch/`: hàng đợi xử lý từng bài và ghép ZIP mà không giữ mọi bài trong RAM.
 - `src/audio/presets.ts`: thông số 4 preset.
 
 Limiter làm giảm độ lớn, nên app render cả bài rồi dò mức gain để kết quả chạm đúng LUFS đích. File xuất ra dùng cùng chuỗi xử lý với bản đang nghe.
+
+MP3 dùng [lamejs](https://github.com/shijinyu/lamejs) (LGPL-3.0).

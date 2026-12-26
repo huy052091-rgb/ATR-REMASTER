@@ -16,14 +16,14 @@ export interface MasteringChain {
   output: AudioNode
   /** Moves the controls. Smoothed while playing, exact when `immediate`. */
   update(settings: MasterSettings, immediate?: boolean): void
-  setMakeupDb(db: number, immediate?: boolean): void
+  /** Drive into the limiter and the ceiling it holds. */
+  setLimiter(makeupDb: number, ceilingDb: number): void
   onReduction(listener: (kind: 'deEss' | 'limiter', db: number) => void): void
 }
 
 export interface ChainOptions {
   settings: MasterSettings
   sourceLufs: number
-  makeupDb?: number
   /** Off when measuring what reaches the limiter. */
   limiter?: boolean
 }
@@ -118,8 +118,9 @@ export function createMasteringChain(ctx: BaseAudioContext, options: ChainOption
       move(cleanMix.gain, SHAPER_HEADROOM * (1 - s.warmth), immediate)
       move(saturatedMix.gain, SHAPER_HEADROOM * s.warmth, immediate)
     },
-    setMakeupDb(db, immediate = false) {
-      move(makeup.gain, dbToGain(db), immediate)
+    setLimiter(makeupDb, ceilingDb) {
+      move(makeup.gain, dbToGain(makeupDb), false)
+      if (limiter) move(limiter.parameters.get('ceiling')!, ceilingDb, false)
     },
     onReduction(listener) {
       deEsser.port.onmessage = (e: MessageEvent<number>) => listener('deEss', e.data)
@@ -127,7 +128,6 @@ export function createMasteringChain(ctx: BaseAudioContext, options: ChainOption
     },
   }
   chain.update(options.settings, true)
-  chain.setMakeupDb(options.makeupDb ?? 0, true)
   return chain
 }
 

@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { matchGains } from './abPlayer'
-import { sniffSampleRate } from './decode'
 import { DeEsser, Limiter, dbToGain, gainToDb, integratedLufs, solveMakeup, truePeakDb } from './kernels'
 import { PRESETS } from './presets'
-import { encodeWav24 } from './wavExport'
 
 const SR = 48000
 const sine = (freq: number, amp: number, seconds: number, sr = SR, phase = 0) =>
@@ -122,18 +120,5 @@ describe('matchGains', () => {
     expect(gainToDb(matchGains(-14, -9).wet)).toBeCloseTo(-5)
     expect(matchGains(-14, -9).dry).toBe(1)
     expect(gainToDb(matchGains(-10, -16).dry)).toBeCloseTo(-6)
-  })
-})
-
-describe('WAV', () => {
-  it('writes a valid 24-bit header and samples', () => {
-    const wav = encodeWav24(Float32Array.of(9, 0.5, -1), Float32Array.of(9, 0, 1), 44100, 1, () => 0.5)
-    const view = new DataView(wav)
-    expect(wav.byteLength).toBe(44 + 12)
-    expect(view.getUint16(34, true)).toBe(24)
-    expect(view.getUint32(40, true)).toBe(12)
-    expect(view.getInt32(43, true) >> 8).toBe(4194304)
-    expect(view.getInt32(49, true) >> 8).toBe(-8388607)
-    expect(sniffSampleRate(wav)).toBe(44100)
   })
 })

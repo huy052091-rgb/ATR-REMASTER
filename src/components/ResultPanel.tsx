@@ -1,9 +1,10 @@
 import { formatLevel } from '../format'
 import { useStudio } from '../store/useStudio'
 import { ReductionMeters } from './Controls'
+import { FormatPicker } from './FormatPicker'
 
 export function ResultPanel() {
-  const { dry, wet, measuring, exporting, exported, settings, sampleRate, exportWav } = useStudio()
+  const { dry, wet, measuring, exporting, exported, settings, format, sampleRate, exportSong } = useStudio()
   const short = !measuring && wet !== null && settings.targetLufs - wet.lufs > 0.3
   return (
     <aside className="space-y-5 rounded-lg bg-panel p-4 sm:p-5">
@@ -36,13 +37,14 @@ export function ResultPanel() {
             : ''}
       </p>
       <ReductionMeters />
+      <FormatPicker disabled={exporting} />
       <button
         type="button"
         disabled={exporting}
-        onClick={() => void exportWav()}
+        onClick={() => void exportSong()}
         className="w-full rounded-lg bg-ink px-4 py-4 font-semibold text-white hover:bg-soft disabled:opacity-60"
       >
-        {exporting ? 'Đang xuất…' : 'Xuất WAV 24-bit'}
+        {exporting ? 'Đang xuất…' : `Xuất ${format === 'mp3' ? 'MP3' : 'WAV'}`}
       </button>
       <p role="status" className="text-sm text-soft">
         {exported

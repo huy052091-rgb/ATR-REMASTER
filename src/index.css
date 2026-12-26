@@ -25,6 +25,8 @@
   :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 }
 
+fieldset:disabled .fader { opacity: 0.5; cursor: default; }
+
 /* Fader: a thin slot with a tall cap, like a console strip. */
 .fader {
   appearance: none;

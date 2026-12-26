@@ -108,9 +108,9 @@ export class AbPlayer {
     this.applyGains()
   }
 
-  setLoudness(dryLufs: number, wetLufs: number, makeupDb: number): void {
-    this.loudness = { dry: dryLufs, wet: wetLufs }
-    this.chain.setMakeupDb(makeupDb)
+  setMaster(dryLufs: number, master: { lufs: number; makeupDb: number; ceilingDb: number }): void {
+    this.loudness = { dry: dryLufs, wet: master.lufs }
+    this.chain.setLimiter(master.makeupDb, master.ceilingDb)
     this.applyGains()
   }
 

@@ -40,7 +40,7 @@ export function Presets() {
               type="button"
               aria-pressed={selected}
               onClick={() => choosePreset(preset.id)}
-              className={`rounded-lg border-2 p-3 text-left sm:p-4 ${selected ? 'border-wet bg-white' : 'border-transparent bg-panel hover:border-line'}`}
+              className={`rounded-lg border-2 p-3 text-left sm:p-4 ${selected ? 'border-wet bg-white' : 'border-transparent bg-panel hover:border-line'} disabled:opacity-50`}
             >
               <span className="block font-semibold">{preset.name}</span>
               <span className="block text-sm text-soft">{edited ? 'Đã chỉnh, bấm để đặt lại' : preset.hint}</span>
