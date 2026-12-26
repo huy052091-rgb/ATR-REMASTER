@@ -7,7 +7,7 @@ import { BuyLink } from './ProPack'
 describe('Pro Presets pack', () => {
   it('opens the Gumroad page in a new tab', () => {
     const html = renderToStaticMarkup(createElement(BuyLink, { className: '', children: 'Buy' }))
-    expect(html).toContain('href="https://contenthuy.gumroad.com/l/dsjrvh"')
+    expect(html).toContain('href="https://contenthuy.gumroad.com/l/suno-mastering-presets"')
     expect(html).toContain('target="_blank"')
     expect(html).toContain('rel="noopener noreferrer"')
   })
