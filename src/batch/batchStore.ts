@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { ExportFormat, Master, SourceInfo } from '../audio/master'
-import type { MasterSettings } from '../audio/presets'
+import { sameSettings, type MasterSettings } from '../audio/presets'
 import { userMessage } from '../errors'
 
 export type ItemStatus = 'waiting' | 'working' | 'done' | 'error'
@@ -34,9 +34,7 @@ export type MasterFn = (
 
 /** True when a song still has to be mastered to match the controls. Presets are compared by value. */
 export function needsWork(item: BatchItem, settings: MasterSettings, format: ExportFormat): boolean {
-  if (!item.result || item.result.format !== format) return true
-  const used = item.result.settings
-  return (Object.keys(settings) as (keyof MasterSettings)[]).some((key) => used[key] !== settings[key])
+  return !item.result || item.result.format !== format || !sameSettings(item.result.settings, settings)
 }
 
 /** `probe` reads the length of a song cheaply, so the queue can show it before the song's turn. */

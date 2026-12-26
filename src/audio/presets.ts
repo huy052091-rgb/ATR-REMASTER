@@ -53,6 +53,11 @@ export const PRESETS: readonly Preset[] = [
   },
 ]
 
+export const presetById = (id: PresetId) => PRESETS.find((preset) => preset.id === id)!
+
+export const sameSettings = (a: MasterSettings, b: MasterSettings) =>
+  (Object.keys(a) as (keyof MasterSettings)[]).every((key) => a[key] === b[key])
+
 export const NEUTRAL_SETTINGS: MasterSettings = {
   targetLufs: -14, mudDb: 0, lowDb: 0, presenceDb: 0, airDb: 0, deEss: 0, widthDb: 0, warmth: 0,
 }

@@ -1,53 +1,89 @@
+import { useCallback, useRef } from 'react'
 import type { AbMode } from '../audio/abPlayer'
-import { useStudio } from '../store/useStudio'
+import { formatTime } from '../format'
+import { getPlayer, useStudio } from '../store/useStudio'
+import { useCanvas } from '../ui/canvas'
+import { Fader } from './Fader'
 
-const MODES: { id: AbMode; key: string; label: string; active: string }[] = [
-  { id: 'dry', key: 'A', label: 'Bản gốc', active: 'bg-dry text-white' },
-  { id: 'wet', key: 'B', label: 'Bản master', active: 'bg-wet text-white' },
+const MODES: { id: AbMode; label: string; on: string; led: string }[] = [
+  {
+    id: 'dry', label: 'BẢN GỐC (A)',
+    on: 'border-dry/60 bg-dry/15 text-amber-200 shadow-[inset_0_0_18px_rgb(245_158_11/0.18)]',
+    led: 'bg-dry shadow-[0_0_10px_2px_rgb(245_158_11/0.8)]',
+  },
+  {
+    id: 'wet', label: 'ĐÃ MASTER (B)',
+    on: 'border-wet/60 bg-wet/15 text-cyan-200 shadow-[inset_0_0_18px_rgb(6_182_212/0.18)]',
+    led: 'bg-wet shadow-[0_0_10px_2px_rgb(6_182_212/0.8)]',
+  },
 ]
 
-export function Transport() {
-  const { playing, mode, match, volume, togglePlay, setMode, setMatch, setVolume } = useStudio()
+function Clock() {
+  const duration = useStudio((s) => s.duration)
+  const textRef = useRef<HTMLSpanElement>(null)
+  // A hidden one-pixel canvas gives this the same frame loop as the displays.
+  const canvasRef = useCanvas(useCallback(() => {
+    const text = formatTime(getPlayer()?.position ?? 0)
+    if (textRef.current && textRef.current.textContent !== text) textRef.current.textContent = text
+  }, []))
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+    <p className="num relative text-lg whitespace-nowrap">
+      <canvas ref={canvasRef} className="absolute size-px opacity-0" aria-hidden="true" />
+      <span ref={textRef}>0:00</span>
+      <span className="text-zinc-400"> / {formatTime(duration)}</span>
+    </p>
+  )
+}
+
+export function Transport() {
+  const { status, playing, mode, match, volume, togglePlay, setMode, setMatch, setVolume } = useStudio()
+  const ready = status === 'ready'
+  return (
+    <section aria-label="Phát và so sánh" className="glass flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-2.5">
       <button
         type="button"
         onClick={() => void togglePlay()}
+        disabled={!ready}
         aria-label={playing ? 'Tạm dừng' : 'Phát'}
-        className="grid size-14 shrink-0 place-items-center rounded-full bg-ink text-white hover:bg-soft"
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-zinc-100 text-night hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-400"
       >
-        <svg viewBox="0 0 24 24" className="size-6 fill-current" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="size-5 fill-current" aria-hidden="true">
           {playing ? <path d="M6 4h4v16H6zM14 4h4v16h-4z" /> : <path d="M7 4l14 8-14 8z" />}
         </svg>
       </button>
+      <Clock />
 
-      <div role="group" aria-label="So sánh A/B" className="flex min-w-64 flex-1 rounded-lg border border-line bg-panel p-1">
-        {MODES.map(({ id, key, label, active }) => (
+      <div role="group" aria-label="So sánh A/B" className="flex flex-1 gap-1.5 rounded-xl border border-zinc-800 bg-black/50 p-1.5 max-sm:order-last max-sm:basis-full sm:min-w-80">
+        {MODES.map(({ id, label, on, led }) => (
           <button
             key={id}
             type="button"
             aria-pressed={mode === id}
             onClick={() => setMode(id)}
-            className={`flex-1 rounded-md px-3 py-3 font-semibold whitespace-nowrap ${mode === id ? active : 'text-soft hover:text-ink'}`}
+            className={`flex h-10 flex-1 items-center justify-center gap-2.5 rounded-lg border px-2 text-sm font-bold whitespace-nowrap ${mode === id ? on : 'border-transparent text-zinc-400 hover:text-zinc-100'}`}
           >
-            <span className="mr-2 font-extrabold">{key}</span>
+            <span className={`size-2 rounded-full ${mode === id ? led : 'bg-zinc-700'}`} />
             {label}
           </button>
         ))}
       </div>
 
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={match} onChange={(e) => setMatch(e.target.checked)} className="size-5 accent-ink" />
-        Cân bằng độ lớn khi so sánh
+      <label className="flex items-center gap-2.5 text-sm">
+        <input type="checkbox" role="switch" checked={match} onChange={(e) => setMatch(e.target.checked)} className="peer sr-only" />
+        <span className="flex h-6 w-11 items-center rounded-full bg-zinc-700 p-0.5 peer-checked:bg-wet peer-checked:*:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-wet">
+          <span className="size-5 rounded-full bg-white transition-transform" />
+        </span>
+        <span>
+          Cân bằng độ lớn <span className="text-zinc-400 max-xl:hidden">(Loudness Match)</span>
+        </span>
       </label>
 
-      <label className="flex w-40 items-center gap-3 text-sm whitespace-nowrap">
-        Âm lượng
-        <input
-          type="range" min={0} max={1} step={0.01} value={volume} className="fader"
-          onChange={(e) => setVolume(e.target.valueAsNumber)}
-        />
-      </label>
-    </div>
+      <div className="flex w-40 items-center gap-3 text-sm max-sm:flex-1">
+        <span className="whitespace-nowrap" aria-hidden="true">Âm lượng</span>
+        <div className="flex-1">
+          <Fader label="Âm lượng" min={0} max={1} step={0.01} value={volume} valueText={`${Math.round(volume * 100)}%`} onChange={setVolume} />
+        </div>
+      </div>
+    </section>
   )
 }

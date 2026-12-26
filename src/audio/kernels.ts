@@ -219,6 +219,17 @@ export class Limiter {
   }
 }
 
+/** True peak of a window cut out of running audio, without the ringing the cut itself would cause. */
+export function windowPeak(window: Float32Array): number {
+  const detector = new TruePeakDetector()
+  let peak = 0
+  for (let i = 0; i < window.length; i++) {
+    const value = detector.tick(window[i])
+    if (i >= TP_TAPS && value > peak) peak = value
+  }
+  return peak
+}
+
 export function truePeakDb(left: Float32Array, right: Float32Array): number {
   let peak = 0
   for (const channel of [left, right]) {
@@ -229,23 +240,33 @@ export function truePeakDb(left: Float32Array, right: Float32Array): number {
   return gainToDb(peak)
 }
 
-function kWeighting(sampleRate: number): [Biquad, Biquad] {
-  // BS.1770 filters, recomputed for any sample rate.
+interface FilterCoefficients {
+  b: [number, number, number]
+  a: [number, number, number]
+}
+
+/** BS.1770 K-weighting (high shelf, then high-pass), recomputed for any sample rate. */
+export function kWeightingCoefficients(sampleRate: number): [FilterCoefficients, FilterCoefficients] {
   let k = Math.tan((Math.PI * 1681.974450955533) / sampleRate)
   let q = 0.7071752369554196
   const vh = 10 ** (3.999843853973347 / 20)
   const vb = vh ** 0.4996667741545416
   let a0 = 1 + k / q + k * k
-  const shelf = new Biquad(
-    (vh + (vb * k) / q + k * k) / a0, (2 * (k * k - vh)) / a0, (vh - (vb * k) / q + k * k) / a0,
-    (2 * (k * k - 1)) / a0, (1 - k / q + k * k) / a0,
-  )
+  const shelf: FilterCoefficients = {
+    b: [(vh + (vb * k) / q + k * k) / a0, (2 * (k * k - vh)) / a0, (vh - (vb * k) / q + k * k) / a0],
+    a: [1, (2 * (k * k - 1)) / a0, (1 - k / q + k * k) / a0],
+  }
   k = Math.tan((Math.PI * 38.13547087602444) / sampleRate)
   q = 0.5003270373238773
   a0 = 1 + k / q + k * k
-  const highpass = new Biquad(1, -2, 1, (2 * (k * k - 1)) / a0, (1 - k / q + k * k) / a0)
-  return [shelf, highpass]
+  return [shelf, { b: [1, -2, 1], a: [1, (2 * (k * k - 1)) / a0, (1 - k / q + k * k) / a0] }]
 }
+
+const kWeighting = (sampleRate: number) =>
+  kWeightingCoefficients(sampleRate).map(({ b, a }) => new Biquad(b[0], b[1], b[2], a[1], a[2]))
+
+/** Loudness of a K-weighted mean square, summed over the channels. */
+export const energyToLufs = (energy: number) => -0.691 + 10 * Math.log10(energy)
 
 /** Integrated loudness (ITU-R BS.1770-4, both gates) of a stereo signal. */
 export function integratedLufs(left: Float32Array, right: Float32Array, sampleRate: number): number {
@@ -267,7 +288,7 @@ export function integratedLufs(left: Float32Array, right: Float32Array, sampleRa
   for (let h = 0; h + 4 <= hops; h++) {
     blocks.push((energy[h] + energy[h + 1] + energy[h + 2] + energy[h + 3]) / 4)
   }
-  const loudness = (e: number) => -0.691 + 10 * Math.log10(e)
+  const loudness = energyToLufs
   const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length
   const audible = blocks.filter((e) => e > 0 && loudness(e) > -70)
   if (audible.length === 0) return -Infinity

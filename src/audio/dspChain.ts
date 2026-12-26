@@ -5,7 +5,13 @@ import workletUrl from './worklets/mastering.worklet.ts?worker&url'
 /** Level every song is trimmed to first, so saturation does not depend on how loud the upload was. */
 export const WORKING_LUFS = -18
 
-const MUD_HZ = 300
+/** The four tone filters, in chain order. */
+const TONE_BANDS = [
+  { key: 'mudDb', type: 'peaking', frequency: 300, Q: 0.9 },
+  { key: 'lowDb', type: 'lowshelf', frequency: 90, Q: 0.707 },
+  { key: 'presenceDb', type: 'peaking', frequency: 3000, Q: 0.8 },
+  { key: 'airDb', type: 'highshelf', frequency: 12000, Q: 0.707 },
+] as const
 const WIDTH_HZ = 5000
 const SMOOTHING_S = 0.02
 /** WaveShaper clips outside [-1, 1]; this keeps 12 dB of headroom around it. */
@@ -48,18 +54,14 @@ function shaperCurve(drive: number): Float32Array<ArrayBuffer> {
  */
 export function createMasteringChain(ctx: BaseAudioContext, options: ChainOptions): MasteringChain {
   const gain = (value = 1) => new GainNode(ctx, { gain: value })
-  const filter = (type: BiquadFilterType, frequency: number, Q = 0.707) => new BiquadFilterNode(ctx, { type, frequency, Q })
-  const stereo: AudioWorkletNodeOptions = { channelCount: 2, channelCountMode: 'explicit', outputChannelCount: [2] }
+    const stereo: AudioWorkletNodeOptions = { channelCount: 2, channelCountMode: 'explicit', outputChannelCount: [2] }
 
   const trim = Number.isFinite(options.sourceLufs) ? dbToGain(WORKING_LUFS - options.sourceLufs) : 1
   const input = new GainNode(ctx, { gain: trim, channelCount: 2, channelCountMode: 'explicit' })
 
-  const mud = filter('peaking', MUD_HZ, 0.9)
-  const low = filter('lowshelf', 90)
-  const presence = filter('peaking', 3000, 0.8)
-  const air = filter('highshelf', 12000)
+  const tone = TONE_BANDS.map(({ key, ...band }) => ({ key, node: new BiquadFilterNode(ctx, band) }))
   const deEsser = new AudioWorkletNode(ctx, 'suno-de-esser', stereo)
-  input.connect(mud).connect(low).connect(presence).connect(air).connect(deEsser)
+  tone.reduce<AudioNode>((from, { node }) => from.connect(node), input).connect(deEsser)
 
   // Mid = (L + R) / 2, side = (L - R) / 2. Only the side gets the shelf, so
   // the mono sum of the song is left exactly as it was.
@@ -68,7 +70,7 @@ export function createMasteringChain(ctx: BaseAudioContext, options: ChainOption
   const side = gain()
   const sideR = gain(-0.5)
   const sideL = gain(0.5)
-  const width = filter('highshelf', WIDTH_HZ)
+  const width = new BiquadFilterNode(ctx, { type: 'highshelf', frequency: WIDTH_HZ })
   const sideInverted = gain(-1)
   const merger = new ChannelMergerNode(ctx, { numberOfInputs: 2 })
   deEsser.connect(splitter)
@@ -109,10 +111,7 @@ export function createMasteringChain(ctx: BaseAudioContext, options: ChainOption
     input,
     output: limiter ?? makeup,
     update(s, immediate = false) {
-      move(mud.gain, s.mudDb, immediate)
-      move(low.gain, s.lowDb, immediate)
-      move(presence.gain, s.presenceDb, immediate)
-      move(air.gain, s.airDb, immediate)
+      for (const { key, node } of tone) move(node.gain, s[key], immediate)
       move(deEsser.parameters.get('amount')!, s.deEss, immediate)
       move(width.gain, s.widthDb, immediate)
       move(cleanMix.gain, SHAPER_HEADROOM * (1 - s.warmth), immediate)
@@ -129,6 +128,19 @@ export function createMasteringChain(ctx: BaseAudioContext, options: ChainOption
   }
   chain.update(options.settings, true)
   return chain
+}
+
+/** Combined response of the tone filters in dB, for drawing. */
+export function toneResponseDb(settings: MasterSettings, frequencies: Float32Array<ArrayBuffer>, sampleRate: number): Float32Array {
+  const ctx = new OfflineAudioContext(1, 1, sampleRate)
+  const total = new Float32Array(frequencies.length)
+  const magnitude = new Float32Array(frequencies.length)
+  const phase = new Float32Array(frequencies.length)
+  for (const { key, ...band } of TONE_BANDS) {
+    new BiquadFilterNode(ctx, { ...band, gain: settings[key] }).getFrequencyResponse(frequencies, magnitude, phase)
+    for (let i = 0; i < total.length; i++) total[i] += 20 * Math.log10(magnitude[i])
+  }
+  return total
 }
 
 /** Runs a whole song through the chain faster than real time. */

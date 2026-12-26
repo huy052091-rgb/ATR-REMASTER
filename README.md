@@ -20,6 +20,13 @@ Cần bật một lần: **Settings → Pages → Source: GitHub Actions**.
 
 `base` mặc định là `/suno-remaster-studio/`. Workflow ghi đè bằng tên thật của repo (`VITE_BASE`), nên đổi tên repo hay khác chữ hoa, chữ thường vẫn chạy đúng.
 
+## Cài như ứng dụng (PWA)
+
+- iPhone, iPad: mở bằng Safari, chọn Chia sẻ → Thêm vào MH chính.
+- Mac: Safari chọn Tệp → Thêm vào Dock, Chrome bấm biểu tượng cài đặt trên thanh địa chỉ.
+
+`pwa/plugin.ts` ghi danh sách file đã build vào `sw.js` để app mở được khi mất mạng. Trang luôn được lấy từ mạng trước, nên bản deploy mới hiện ra ở lần mở kế tiếp.
+
 ## Chuỗi xử lý
 
 Cân mức về −18 LUFS → cắt 300 Hz và EQ → de-esser động 6,5–10 kHz → mở rộng Mid/Side trên 5 kHz → WaveShaper → gain → limiter nhìn trước (−1 dBTP).
@@ -31,6 +38,7 @@ Cân mức về −18 LUFS → cắt 300 Hz và EQ → de-esser động 6,5–10
 - `src/audio/wavExporter.ts`: WAV 24-bit và 16-bit kèm TPDF dither.
 - `src/audio/master.ts`: file vào, file master ra (WAV hoặc MP3 320 kbps). MP3 được giải mã lại để đo true peak.
 - `src/batch/`: hàng đợi xử lý từng bài và ghép ZIP mà không giữ mọi bài trong RAM.
+- `src/audio/signalTap.ts`: số liệu thời gian thực cho phổ tần và đồng hồ đo.
 - `src/audio/presets.ts`: thông số 4 preset.
 
 Limiter làm giảm độ lớn, nên app render cả bài rồi dò mức gain để kết quả chạm đúng LUFS đích. File xuất ra dùng cùng chuỗi xử lý với bản đang nghe.

@@ -3,15 +3,17 @@ import { AbPlayer, type AbMode } from '../audio/abPlayer'
 import { calibrate, renderPreLimiter, type AnalysisResult } from '../audio/analysis'
 import { decodeFile } from '../audio/decode'
 import { analyseSource, exportMaster, masteredName, type ExportFormat, type Master } from '../audio/master'
-import { PRESETS, type MasterSettings, type PresetId } from '../audio/presets'
+import { presetById, type MasterSettings, type PresetId } from '../audio/presets'
 import { downloadBlob } from '../download'
 import { userMessage } from '../errors'
 
 const RECALIBRATE_DELAY_MS = 350
 
 export type Status = 'empty' | 'loading' | 'ready'
+export type View = 'single' | 'batch'
 
 interface StudioState {
+  view: View
   status: Status
   error: string | null
   fileName: string
@@ -29,6 +31,7 @@ interface StudioState {
   measuring: boolean
   exporting: boolean
   exported: Master | null
+  setView(view: View): void
   loadFile(file: File): Promise<void>
   togglePlay(): Promise<void>
   seek(seconds: number): void
@@ -36,6 +39,7 @@ interface StudioState {
   setMatch(match: boolean): void
   setVolume(volume: number): void
   choosePreset(id: PresetId): void
+  resetSetting(key: keyof MasterSettings): void
   changeSetting(key: keyof MasterSettings, value: number): void
   setFormat(format: ExportFormat): void
   exportSong(): Promise<void>
@@ -52,7 +56,8 @@ let measureTimer: ReturnType<typeof setTimeout> | undefined
 
 export const getPlayer = () => player
 
-const presetById = (id: PresetId) => PRESETS.find((p) => p.id === id)!
+/** Current gain reduction in dB. Read by the meters every frame, so it is kept out of the store. */
+export const reduction = { deEss: 0, limiter: 0 }
 
 export const useStudio = create<StudioState>()((set, get) => {
   async function measure(): Promise<void> {
@@ -83,6 +88,7 @@ export const useStudio = create<StudioState>()((set, get) => {
   }
 
   return {
+    view: 'single',
     status: 'empty',
     error: null,
     fileName: '',
@@ -100,6 +106,11 @@ export const useStudio = create<StudioState>()((set, get) => {
     measuring: false,
     exporting: false,
     exported: null,
+
+    setView(view) {
+      player?.pause()
+      set({ view, playing: false })
+    },
 
     async loadFile(file) {
       if (get().exporting) return
@@ -121,6 +132,9 @@ export const useStudio = create<StudioState>()((set, get) => {
         next.setLoudnessMatch(match)
         next.setVolume(volume)
         next.setSettings(get().settings)
+        next.onReduction((kind, db) => {
+          reduction[kind] = db
+        })
         next.onEnded = () => set({ playing: false })
         player = next
         source = buffer
@@ -179,6 +193,10 @@ export const useStudio = create<StudioState>()((set, get) => {
     choosePreset(id) {
       set({ presetId: id })
       applySettings(presetById(id).settings, 0)
+    },
+
+    resetSetting(key) {
+      get().changeSetting(key, presetById(get().presetId).settings[key])
     },
 
     changeSetting(key, value) {

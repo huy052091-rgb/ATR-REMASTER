@@ -1,7 +1,10 @@
-import { useEffect, useRef } from 'react'
-import { PRESETS, type MasterSettings } from '../audio/presets'
+import { PRESETS, presetById, sameSettings, type MasterSettings, type PresetId } from '../audio/presets'
 import { formatDb, formatLevel } from '../format'
-import { getPlayer, useStudio } from '../store/useStudio'
+import { useStudio } from '../store/useStudio'
+import { Fader } from './Fader'
+import { Icon, type IconName } from './Icon'
+
+const ICONS: Record<PresetId, IconName> = { vpop: 'mic', folkrap: 'speech', lofi: 'moon', edm: 'bolt' }
 
 interface Control {
   key: keyof MasterSettings
@@ -10,92 +13,90 @@ interface Control {
   min: number
   max: number
   step: number
+  ticks: { at: number; text: string }[]
   format: (value: number) => string
 }
 
 const percent = (value: number) => `${Math.round(value * 100)}%`
+const marks = (...values: number[]) => values.map((at) => ({ at, text: `${at > 0 ? '+' : ''}${at}`.replace('-', '−') }))
+const PERCENT_MARKS = [0, 0.5, 1].map((at) => ({ at, text: percent(at) }))
 
 const CONTROLS: Control[] = [
-  { key: 'mudDb', label: 'Cắt đục', note: '300 Hz', min: -6, max: 0, step: 0.1, format: formatDb },
-  { key: 'lowDb', label: 'Trầm', note: 'dưới 90 Hz', min: -6, max: 6, step: 0.1, format: formatDb },
-  { key: 'presenceDb', label: 'Độ rõ giọng', note: '3 kHz', min: -6, max: 6, step: 0.1, format: formatDb },
-  { key: 'airDb', label: 'Độ thoáng', note: 'trên 12 kHz', min: -6, max: 6, step: 0.1, format: formatDb },
-  { key: 'deEss', label: 'Giảm chói AI', note: '6,5–10 kHz', min: 0, max: 1, step: 0.01, format: percent },
-  { key: 'widthDb', label: 'Độ rộng stereo', note: 'trên 5 kHz', min: 0, max: 6, step: 0.1, format: formatDb },
-  { key: 'warmth', label: 'Độ ấm analog', note: 'bão hòa nhẹ', min: 0, max: 1, step: 0.01, format: percent },
-  { key: 'targetLufs', label: 'Độ lớn đích', note: 'integrated', min: -18, max: -8, step: 0.5, format: (v) => `${formatLevel(v)} LUFS` },
+  { key: 'lowDb', label: 'Trầm', note: '90 Hz', min: -6, max: 6, step: 0.1, ticks: marks(-6, -3, 0, 3, 6), format: formatDb },
+  { key: 'mudDb', label: 'Cắt đục', note: '300 Hz', min: -6, max: 0, step: 0.1, ticks: marks(-6, -4, -2, 0), format: formatDb },
+  { key: 'presenceDb', label: 'Rõ giọng', note: '3k', min: -6, max: 6, step: 0.1, ticks: marks(-6, -3, 0, 3, 6), format: formatDb },
+  { key: 'airDb', label: 'Độ thoáng', note: '12k', min: -6, max: 6, step: 0.1, ticks: marks(-6, -3, 0, 3, 6), format: formatDb },
+  { key: 'deEss', label: 'Giảm chói AI', note: '6,5–10k', min: 0, max: 1, step: 0.01, ticks: PERCENT_MARKS, format: percent },
+  { key: 'widthDb', label: 'Độ rộng', note: '>5k', min: 0, max: 6, step: 0.1, ticks: marks(0, 2, 4, 6), format: formatDb },
+  { key: 'warmth', label: 'Độ ấm', note: 'analog', min: 0, max: 1, step: 0.01, ticks: PERCENT_MARKS, format: percent },
+  { key: 'targetLufs', label: 'Độ lớn đích', note: 'LUFS', min: -18, max: -8, step: 0.5, ticks: marks(-18, -14, -11, -8), format: formatLevel },
 ]
 
 export function Presets() {
   const { presetId, settings, choosePreset } = useStudio()
   return (
-    <section aria-label="Preset">
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        {PRESETS.map((preset) => {
-          const selected = preset.id === presetId
-          const edited = selected && settings !== preset.settings
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => choosePreset(preset.id)}
-              className={`rounded-lg border-2 p-3 text-left sm:p-4 ${selected ? 'border-wet bg-white' : 'border-transparent bg-panel hover:border-line'} disabled:opacity-50`}
-            >
-              <span className="block font-semibold">{preset.name}</span>
-              <span className="block text-sm text-soft">{edited ? 'Đã chỉnh, bấm để đặt lại' : preset.hint}</span>
-              <span className="mt-2 block text-sm font-semibold tabular-nums">{preset.settings.targetLufs.toString().replace('-', '−')} LUFS</span>
-            </button>
-          )
-        })}
-      </div>
+    <section
+      aria-label="Preset thể loại"
+      className="-mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 py-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0 md:py-0"
+    >
+      {PRESETS.map((preset) => {
+        const selected = preset.id === presetId
+        const edited = selected && !sameSettings(settings, preset.settings)
+        return (
+          <button
+            key={preset.id}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => choosePreset(preset.id)}
+            className={`glass flex w-56 shrink-0 snap-start items-start gap-2.5 p-3 text-left disabled:opacity-60 md:w-auto md:min-w-0 ${selected ? 'border-wet! bg-wet/10! shadow-[0_0_22px_rgb(6_182_212/0.28)]' : 'enabled:hover:border-zinc-600'}`}
+          >
+            <span className={selected ? 'text-wet' : 'text-zinc-400'}>
+              <Icon name={ICONS[preset.id]} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[13px] leading-5 font-semibold 2xl:text-sm">{preset.name}</span>
+              <span className="block text-xs leading-5 text-zinc-400">{edited ? 'Đã chỉnh, bấm để đặt lại' : preset.hint}</span>
+              <span className="num block text-xs leading-5 text-zinc-300">{preset.settings.targetLufs.toString().replace('-', '−')} LUFS</span>
+            </span>
+          </button>
+        )
+      })}
     </section>
   )
 }
 
 export function Sliders() {
-  const { settings, changeSetting } = useStudio()
+  const { settings, presetId, changeSetting, resetSetting } = useStudio()
+  const defaults = presetById(presetId).settings
   return (
-    <section aria-label="Tinh chỉnh" className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
-      {CONTROLS.map(({ key, label, note, min, max, step, format }) => (
-        <label key={key} className="block">
-          <span className="flex items-baseline justify-between gap-2">
-            <span>
-              <span className="font-semibold">{label}</span> <span className="text-sm text-soft">{note}</span>
-            </span>
-            <span className="text-sm font-semibold tabular-nums">{format(settings[key])}</span>
-          </span>
-          <input
-            type="range" min={min} max={max} step={step} value={settings[key]} className="fader"
-            aria-label={label} aria-valuetext={format(settings[key])}
-            onChange={(e) => changeSetting(key, e.target.valueAsNumber)}
-          />
-        </label>
-      ))}
-    </section>
-  )
-}
-
-/** Live gain reduction, written straight to the DOM to avoid 25 renders a second. */
-export function ReductionMeters() {
-  const refs = { deEss: useRef<HTMLDivElement>(null), limiter: useRef<HTMLDivElement>(null) }
-  const duration = useStudio((s) => s.duration)
-  useEffect(() => {
-    getPlayer()?.onReduction((kind, db) => {
-      if (refs[kind].current) refs[kind].current.style.transform = `scaleX(${Math.min(1, db / 12)})`
-    })
-    // A new song means a new player; the refs themselves never change.
-  }, [duration])
-  return (
-    <div className="space-y-3 text-sm">
-      {([['deEss', 'Đang giảm chói'], ['limiter', 'Limiter đang nén']] as const).map(([kind, label]) => (
-        <div key={kind}>
-          <div className="mb-1 flex justify-between"><span>{label}</span><span className="text-soft">0–12 dB</span></div>
-          <div className="h-2 overflow-hidden rounded-full bg-line">
-            <div ref={refs[kind]} className="h-full origin-left bg-wet transition-transform duration-100" style={{ transform: 'scaleX(0)' }} />
+    <section aria-labelledby="eq-title" className="glass px-4 py-3">
+      <div className="mb-2 flex items-baseline justify-between gap-4">
+        <h2 id="eq-title" className="text-sm font-semibold">EQ &amp; Xử lý AI</h2>
+        <p className="text-xs text-zinc-400 max-sm:hidden">Bấm đúp vào thanh trượt để về mặc định</p>
+      </div>
+      <div className="grid gap-x-5 gap-y-3 2xl:gap-x-7 sm:grid-cols-2 md:grid-cols-4">
+        {CONTROLS.map(({ key, label, note, format, ...range }) => (
+          <div key={key} className="min-w-0">
+            <div className="flex h-6 items-center gap-1.5 whitespace-nowrap">
+              <span className="text-[13px] 2xl:text-sm">{label}</span>
+              <span className="num truncate text-[10px] 2xl:text-[11px] text-zinc-400">{note}</span>
+              {settings[key] !== defaults[key] && (
+                <button
+                  type="button" onClick={() => resetSetting(key)} aria-label={`Đặt lại ${label}`}
+                  className="ml-auto grid size-6 shrink-0 place-items-center rounded text-zinc-400 hover:text-white"
+                >
+                  <Icon name="reset" className="size-3.5" />
+                </button>
+              )}
+              <span className={`num text-[13px] font-semibold text-cyan-300 ${settings[key] === defaults[key] ? 'ml-auto' : ''}`}>{format(settings[key])}</span>
+            </div>
+            <Fader
+              {...range} label={label} value={settings[key]} valueText={format(settings[key])}
+              defaultValue={defaults[key]} onReset={() => resetSetting(key)} onChange={(value) => changeSetting(key, value)}
+            />
           </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </section>
   )
 }

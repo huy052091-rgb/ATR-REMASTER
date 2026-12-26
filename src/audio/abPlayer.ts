@@ -1,5 +1,6 @@
 import { createMasteringChain, loadWorklets, measureChainLatency, type MasteringChain } from './dspChain'
 import { dbToGain } from './kernels'
+import { SignalTap } from './signalTap'
 import type { MasterSettings } from './presets'
 
 export type AbMode = 'dry' | 'wet'
@@ -47,6 +48,8 @@ export class AbPlayer {
     private readonly wetGain: GainNode,
     private readonly volume: GainNode,
     private readonly latency: number,
+    /** Live readings of both versions, taken before loudness matching. */
+    readonly taps: Record<AbMode, SignalTap>,
   ) {}
 
   static async create(ctx: AudioContext, buffer: AudioBuffer, settings: MasterSettings, sourceLufs: number): Promise<AbPlayer> {
@@ -54,7 +57,9 @@ export class AbPlayer {
     const latency = latencyFrames / buffer.sampleRate
     const chain = createMasteringChain(ctx, { settings, sourceLufs })
     const bus = new GainNode(ctx)
-    const align = new DelayNode(ctx, { maxDelayTime: 1, delayTime: latency })
+    const align = new DelayNode(ctx, {
+      maxDelayTime: 1, delayTime: latency, channelCount: 2, channelCountMode: 'explicit',
+    })
     const dryGain = new GainNode(ctx, { gain: 0 })
     const wetGain = new GainNode(ctx, { gain: 1 })
     const volume = new GainNode(ctx)
@@ -62,7 +67,9 @@ export class AbPlayer {
     bus.connect(chain.input)
     chain.output.connect(wetGain).connect(volume)
     volume.connect(ctx.destination)
-    return new AbPlayer(ctx, buffer, chain, bus, dryGain, wetGain, volume, latency)
+    return new AbPlayer(ctx, buffer, chain, bus, dryGain, wetGain, volume, latency, {
+      dry: new SignalTap(ctx, align), wet: new SignalTap(ctx, chain.output),
+    })
   }
 
   get playing(): boolean {
@@ -77,6 +84,11 @@ export class AbPlayer {
     if (!this.voice) return this.offset
     const heard = this.offset + this.ctx.currentTime - this.startedAt - this.latency
     return Math.min(this.duration, Math.max(this.offset, heard))
+  }
+
+  /** Playback gain of each version, from loudness matching. */
+  get levels(): Record<AbMode, number> {
+    return this.match ? matchGains(this.loudness.dry, this.loudness.wet) : { dry: 1, wet: 1 }
   }
 
   async play(): Promise<void> {
@@ -132,7 +144,7 @@ export class AbPlayer {
   }
 
   private applyGains(): void {
-    const level = this.match ? matchGains(this.loudness.dry, this.loudness.wet) : { dry: 1, wet: 1 }
+    const level = this.levels
     const now = this.ctx.currentTime
     // The two versions are nearly identical signals, so an equal-gain fade
     // (the two curves always add up to one) holds the level steady.

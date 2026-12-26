@@ -8,8 +8,8 @@ declare class AudioWorkletProcessor {
 
 type Params = Record<string, Float32Array>
 
-/** Reports gain reduction about 25 times a second, for the live meters. */
-const REPORT_BLOCKS = Math.round(sampleRate / 128 / 25)
+/** Reports gain reduction about 50 times a second, for the live meters. */
+const REPORT_BLOCKS = Math.round(sampleRate / 128 / 50)
 
 abstract class ReductionProcessor extends AudioWorkletProcessor {
   private blocks = 0
