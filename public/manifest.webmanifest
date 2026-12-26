@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Suno Remaster Studio",
-  "short_name": "Suno Master",
+  "name": "ATR-REMASTER",
+  "short_name": "ATR-REMASTER",
   "description": "Remaster nhạc Suno ngay trên máy. File không rời khỏi thiết bị.",
   "lang": "vi",
   "start_url": "./",

@@ -45,7 +45,7 @@ export function Header({ onPick }: { onPick(): void }) {
           <path d="M4 13v6M10 9v14" className="stroke-dry" />
           <path d="M16 4v24M22 9v14M28 13v6" className="stroke-wet" />
         </svg>
-        Suno Remaster Studio
+        ATR-REMASTER
       </h1>
       <div className="max-sm:order-1 max-sm:w-full">
         <Segmented legend="Chế độ" name="view" options={VIEWS} value={view} onChange={setView} />

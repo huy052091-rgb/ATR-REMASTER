@@ -1,4 +1,4 @@
-# Suno Remaster Studio
+# ATR-REMASTER
 
 Web app remaster nhạc Suno, chạy hoàn toàn trong trình duyệt. File nhạc không được tải lên đâu cả.
 
