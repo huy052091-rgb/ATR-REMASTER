@@ -1,6 +1,6 @@
 # ATR-REMASTER
 
-Web app remaster nhạc Suno, chạy hoàn toàn trong trình duyệt. File nhạc không được tải lên đâu cả.
+Web app remaster nhạc Suno, chạy hoàn toàn trong trình duyệt. File nhạc chỉ rời khỏi máy khi người dùng bấm Lưu lên Drive.
 
 React, TypeScript, Vite, Tailwind CSS, Zustand, Web Audio API (AudioWorklet).
 
@@ -19,6 +19,17 @@ Mỗi lần đẩy lên `main`, `.github/workflows/deploy.yml` sẽ test, build 
 Cần bật một lần: **Settings → Pages → Source: GitHub Actions**.
 
 Mọi đường dẫn trong bản build đều là tương đối (`base: './'`), nên đổi tên repo không làm hỏng trang. Địa chỉ trang thì đổi theo tên repo, và địa chỉ cũ sẽ báo 404.
+
+## Lưu lên Google Drive
+
+1. Trong [Google Cloud Console](https://console.cloud.google.com/), tạo project và bật **Google Drive API**.
+2. Cấu hình **OAuth consent screen**: loại External, thêm quyền `drive.file`, rồi chuyển sang **In production** để ai cũng dùng được.
+3. Tạo **OAuth client ID** loại Web application. Ở **Authorized JavaScript origins**, thêm `https://huy052091-rgb.github.io` (chỉ tên miền, không có đường dẫn).
+4. Trong repo: **Settings → Secrets and variables → Actions → New repository secret**, tên `VITE_GOOGLE_CLIENT_ID`, rồi chạy lại workflow deploy.
+
+Client ID nằm trong file JS đã build và ai cũng xem được, đó là điều bình thường với web app. Phần bảo vệ là danh sách origin ở bước 3. Không bao giờ đưa client secret vào đây. Khi chưa có secret, app hiện nút bánh răng để dán Client ID, lưu trong `localStorage`.
+
+File đến 5 MB dùng multipart upload, file lớn hơn dùng resumable upload vì Google giới hạn multipart ở 5 MB.
 
 ## Cài như ứng dụng (PWA)
 
@@ -41,6 +52,7 @@ Cân mức về −18 LUFS → cắt 300 Hz và EQ → de-esser động 6,5–10
 - `src/batch/`: hàng đợi xử lý từng bài và ghép ZIP mà không giữ mọi bài trong RAM.
 - `src/audio/signalTap.ts`: số liệu thời gian thực cho phổ tần và đồng hồ đo.
 - `src/presets/`: đọc, kiểm tra và ghi file preset `.json`. Preset đã nhập được lưu trong `localStorage` của trình duyệt.
+- `src/services/googleDrive.ts`: đăng nhập Google, thư mục `ATR-REMASTERED` và tải file lên.
 - `src/config/monetization.ts`: tên, giá và link Gumroad của gói Pro Presets. Mọi nút mua đọc từ đây.
 - `src/i18n/translations.ts`: toàn bộ chữ trên giao diện, tiếng Anh (mặc định) và tiếng Việt. Thiếu một câu ở một ngôn ngữ thì build báo lỗi.
 - `src/audio/presets.ts`: thông số 4 preset.

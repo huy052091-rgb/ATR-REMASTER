@@ -3,6 +3,7 @@ import { useBatch } from '../batch/useBatch'
 import type { Language } from '../i18n/translations'
 import { useI18n, useLanguage } from '../i18n/useLanguage'
 import { useStudio, type View } from '../store/useStudio'
+import { DriveButton } from './Drive'
 import { Icon } from './Icon'
 import { BuyLink } from './ProPack'
 import { Segmented } from './Segmented'
@@ -66,13 +67,27 @@ export function Header({ onPick }: { onPick(): void }) {
       </button>
       <Segmented legend={t.language} name="language" options={LANGUAGES} value={language} onChange={setLanguage} compact />
       <div className="flex flex-wrap items-center gap-3 max-sm:order-2 max-sm:w-full lg:ml-auto">
-        <Segmented
-          legend={t.exportFormat} name="format" options={FORMATS} value={format} onChange={setFormat}
-          disabled={exporting || running}
-        />
+        {/* Three buttons on phones and wide screens, a menu where the header is tight. */}
+        <div className="max-sm:w-full sm:max-[1600px]:hidden">
+          <Segmented
+            legend={t.exportFormat} name="format" options={FORMATS} value={format} onChange={setFormat}
+            disabled={exporting || running}
+          />
+        </div>
+        <div className="relative max-sm:hidden min-[1600px]:hidden">
+          <select
+            aria-label={t.exportFormat} value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)}
+            disabled={exporting || running}
+            className="h-10 appearance-none rounded-lg border border-zinc-700 bg-night pr-8 pl-3 text-sm font-semibold hover:border-zinc-400 disabled:opacity-60"
+          >
+            {FORMATS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+          </select>
+          <Icon name="chevron" className="pointer-events-none absolute top-3 right-2.5 size-4 text-zinc-400" />
+        </div>
         <BuyLink className="flex h-10 items-center justify-center rounded-lg border border-wet/60 px-2.5 text-sm font-semibold whitespace-nowrap text-cyan-300 hover:border-wet hover:bg-wet/15">
           Pro Presets
         </BuyLink>
+        <DriveButton />
         <ExportButton />
       </div>
     </header>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useBatch } from './batch/useBatch'
 import { BatchView } from './components/BatchView'
 import { Header } from './components/Header'
+import { DriveNotice, DriveSettings } from './components/Drive'
 import { ExportNotice, ProPackDialog } from './components/ProPack'
 import { SingleView } from './components/SingleView'
 import { useI18n } from './i18n/useLanguage'
@@ -79,8 +80,13 @@ export function App() {
       <Header onPick={pick} />
       {error && <p role="alert" className="rounded-lg border border-peak/60 bg-peak/15 px-4 py-2 text-sm">{t.errors[error]}</p>}
       <View dragging={dragging} onPick={pick} />
-      <ExportNotice />
+      {/* On a desktop the player's messages sit over the spectrum, clear of the measured result. */}
+      <div className={`fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex w-[min(25rem,calc(100vw-2rem))] flex-col gap-2 ${view === 'single' ? 'lg:top-16 lg:bottom-auto' : ''}`}>
+        <DriveNotice />
+        <ExportNotice />
+      </div>
       <ProPackDialog />
+      <DriveSettings />
     </div>
   )
 }

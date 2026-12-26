@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { PRO_PACK } from '../config/monetization'
 import { useI18n } from '../i18n/useLanguage'
 import { usePromo } from '../store/usePromo'
-import { useStudio } from '../store/useStudio'
 import { Icon } from './Icon'
 
 /** The only way to the shop, so every buy button has the same address and opens a new tab. */
@@ -56,16 +55,15 @@ export function ProPackDialog() {
   )
 }
 
-/** Shown once an export has been saved. On a desktop it sits over the spectrum, clear of the measured result. */
+/** Shown once an export has been saved. */
 export function ExportNotice() {
   const { t } = useI18n()
-  const view = useStudio((s) => s.view)
   const { noticeOpen, dismissNotice, setDialogOpen } = usePromo()
   if (!noticeOpen) return null
   return (
     <aside
       aria-label={t.exportSaved}
-      className={`fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 ${view === 'single' ? 'lg:top-16 lg:bottom-auto' : ''} w-[min(25rem,calc(100vw-2rem))] rounded-xl border border-zinc-700 bg-zinc-900 p-4 shadow-[0_12px_40px_rgb(0_0_0/0.7)]`}
+      className="rounded-xl border border-zinc-700 bg-zinc-900 p-4 shadow-[0_12px_40px_rgb(0_0_0/0.7)]"
     >
       <div className="flex items-start justify-between gap-3">
         <div role="status">

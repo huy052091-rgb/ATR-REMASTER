@@ -2,7 +2,7 @@
   "id": "./",
   "name": "ATR-REMASTER",
   "short_name": "ATR-REMASTER",
-  "description": "Remaster Suno songs in your browser. Your files never leave your device.",
+  "description": "Remaster Suno songs in your browser. Files are processed on your own device.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

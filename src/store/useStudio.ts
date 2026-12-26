@@ -8,6 +8,7 @@ import { downloadBlob } from '../download'
 import { errorCode } from '../errors'
 import type { ErrorCode } from '../i18n/translations'
 import { settingsOf } from '../presets/usePresets'
+import type { Upload } from './useDrive'
 import { usePromo } from './usePromo'
 
 const RECALIBRATE_DELAY_MS = 350
@@ -46,6 +47,8 @@ interface StudioState {
   resetSetting(key: keyof MasterSettings): void
   changeSetting(key: keyof MasterSettings, value: number): void
   setFormat(format: ExportFormat): void
+  /** The finished file in the chosen format, or null after showing what went wrong. */
+  renderSong(): Promise<Upload | null>
   exportSong(): Promise<void>
   /** Puts the open song away and frees its memory. */
   close(): void
@@ -211,18 +214,29 @@ export const useStudio = create<StudioState>()((set, get) => {
       set({ format, exported: null })
     },
 
-    async exportSong() {
-      const { dry, settings, format, fileName, exporting, status } = get()
-      if (!source || !dry || exporting || status !== 'ready') return
-      set({ exporting: true, error: null, exported: null })
+    async renderSong() {
+      const { dry, settings, format, fileName, exporting, status, exported } = get()
+      if (!source || !dry || exporting || status !== 'ready') return null
+      const name = masteredName(fileName, format)
+      // Still set only while neither the song, the settings nor the format has changed.
+      if (exported) return { name, blob: exported.blob }
+      set({ exporting: true, error: null })
       try {
         const result = await exportMaster(source, settings, dry.lufs, format)
-        downloadBlob(result.blob, masteredName(fileName, format))
-        set({ exporting: false, exported: get().settings === settings ? result : null })
-        usePromo.getState().exported()
+        const current = get().settings === settings && get().format === format
+        set({ exporting: false, exported: current ? result : null })
+        return { name, blob: result.blob }
       } catch (cause) {
         set({ exporting: false, error: errorCode(cause, 'exportFailed') })
+        return null
       }
+    },
+
+    async exportSong() {
+      const file = await get().renderSong()
+      if (!file) return
+      downloadBlob(file.blob, file.name)
+      usePromo.getState().exported()
     },
   }
 })

@@ -26,6 +26,9 @@ jobs:
       - run: npm install
       - run: npm test
       - run: npm run build
+        env:
+          # Optional. Without it, Save to Drive asks for a client ID in the app.
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
