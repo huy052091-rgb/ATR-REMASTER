@@ -4,8 +4,8 @@ import { defineConfig } from 'vite'
 import { serviceWorker } from './pwa/plugin'
 
 export default defineConfig({
-  // The deploy workflow sets VITE_BASE from the real repository name, because
-  // URL paths can be case sensitive and the repository is spelled in capitals.
-  base: process.env.VITE_BASE ?? '/suno-remaster-studio/',
+  // Relative, so the site works under any path: the GitHub Pages address
+  // changes whenever the repository is renamed.
+  base: './',
   plugins: [react(), tailwindcss(), serviceWorker()],
 })

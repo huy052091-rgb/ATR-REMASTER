@@ -8,7 +8,7 @@ React, TypeScript, Vite, Tailwind CSS, Zustand, Web Audio API (AudioWorklet).
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173/suno-remaster-studio/
+npm run dev      # http://localhost:5173/
 npm test         # kiểm thử DSP
 npm run build    # kiểm tra kiểu và build vào dist/
 ```
@@ -18,7 +18,7 @@ npm run build    # kiểm tra kiểu và build vào dist/
 Mỗi lần đẩy lên `main`, `.github/workflows/deploy.yml` sẽ test, build và đưa `dist/` lên GitHub Pages.
 Cần bật một lần: **Settings → Pages → Source: GitHub Actions**.
 
-`base` mặc định là `/suno-remaster-studio/`. Workflow ghi đè bằng tên thật của repo (`VITE_BASE`), nên đổi tên repo hay khác chữ hoa, chữ thường vẫn chạy đúng.
+Mọi đường dẫn trong bản build đều là tương đối (`base: './'`), nên đổi tên repo không làm hỏng trang. Địa chỉ trang thì đổi theo tên repo, và địa chỉ cũ sẽ báo 404.
 
 ## Cài như ứng dụng (PWA)
 
