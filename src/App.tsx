@@ -60,7 +60,7 @@ export function App() {
 
   return (
     <div
-      className="mx-auto flex min-h-dvh max-w-[1800px] flex-col gap-3 pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] lg:h-dvh lg:min-h-[700px] lg:pt-[max(0.75rem,env(safe-area-inset-top))] lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      className="mx-auto flex min-h-dvh max-w-[1800px] flex-col gap-3 pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] lg:h-dvh lg:min-h-[716px] lg:pt-[max(0.75rem,env(safe-area-inset-top))] lg:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       onDragOver={(e) => {
         e.preventDefault()
         setDragging(true)
@@ -80,6 +80,17 @@ export function App() {
       <Header onPick={pick} />
       {error && <p role="alert" className="rounded-lg border border-peak/60 bg-peak/15 px-4 py-2 text-sm">{t.errors[error]}</p>}
       <View dragging={dragging} onPick={pick} />
+      {/* New tabs, so reading them does not close the open song. */}
+      <footer className="flex justify-center gap-5 text-xs leading-4 text-zinc-400">
+        {(['privacy', 'terms'] as const).map((page) => (
+          <a
+            key={page} href={`./${page}.html${language === 'vi' ? '#vi' : ''}`} target="_blank" rel="noopener"
+            className="underline-offset-4 hover:text-white hover:underline max-sm:py-2"
+          >
+            {t[page]}
+          </a>
+        ))}
+      </footer>
       {/* On a desktop the player's messages sit over the spectrum, clear of the measured result. */}
       <div className={`fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex w-[min(25rem,calc(100vw-2rem))] flex-col gap-2 ${view === 'single' ? 'lg:top-16 lg:bottom-auto' : ''}`}>
         <DriveNotice />

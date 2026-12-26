@@ -13,7 +13,7 @@ export function SingleView({ dragging, onPick }: { dragging: boolean; onPick(): 
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
-        <section aria-label={t.waveform} className="glass flex min-h-48 min-w-0 flex-col p-3 lg:min-h-36">
+        <section aria-label={t.waveform} className="glass flex min-h-48 min-w-0 flex-col p-3 lg:min-h-32">
           {status === 'ready' ? (
             <>
               <p className="mb-2 flex justify-between gap-4 text-sm">
@@ -40,7 +40,7 @@ export function SingleView({ dragging, onPick }: { dragging: boolean; onPick(): 
             </button>
           )}
         </section>
-        <section aria-label={t.spectrum} className="glass flex min-h-48 min-w-0 flex-col p-3 lg:min-h-36">
+        <section aria-label={t.spectrum} className="glass flex min-h-48 min-w-0 flex-col p-3 lg:min-h-32">
           <p className="mb-2 flex flex-wrap gap-x-4 text-xs" aria-hidden="true">
             <span className="text-amber-400">{t.original}</span>
             <span className="text-cyan-400">{t.master}</span>

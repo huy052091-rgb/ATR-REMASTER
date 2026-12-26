@@ -31,6 +31,8 @@ Client ID nằm trong file JS đã build và ai cũng xem được, đó là đi
 
 File đến 5 MB dùng multipart upload, file lớn hơn dùng resumable upload vì Google giới hạn multipart ở 5 MB.
 
+`public/privacy.html` và `public/terms.html` là hai trang Google yêu cầu. Khi app lưu hoặc gửi thêm dữ liệu gì, phải sửa `privacy.html` cho khớp.
+
 ## Cài như ứng dụng (PWA)
 
 - iPhone, iPad: mở bằng Safari, chọn Chia sẻ → Thêm vào MH chính.

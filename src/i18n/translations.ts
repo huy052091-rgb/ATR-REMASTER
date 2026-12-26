@@ -81,6 +81,8 @@ const en = {
   driveInvalidId: 'A Client ID ends in .apps.googleusercontent.com',
   saveSettings: 'Save',
 
+  privacy: 'Privacy Policy',
+  terms: 'Terms of Service',
   close: 'Close',
 
   // Paid pack
@@ -242,6 +244,8 @@ const vi: Translation = {
   driveInvalidId: 'Client ID kết thúc bằng .apps.googleusercontent.com',
   saveSettings: 'Lưu',
 
+  privacy: 'Quyền riêng tư',
+  terms: 'Điều khoản',
   close: 'Đóng',
 
   packTeaser: '12 Pro Presets: xem gói',

@@ -3,6 +3,8 @@
  *
  * - The page itself always comes from the network when there is one, so a
  *   deploy shows up on the next visit and never waits behind the cache.
+ *   Offline, the policy pages open from the cache, and any other address
+ *   opens the app.
  * - Built files have a content hash in their name, so a cached copy is right.
  * - There is no skipWaiting: a new worker takes over, and old files go, only
  *   once every open window is closed. A window that is still mastering songs
@@ -26,7 +28,10 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.match('./', { ignoreVary: true })))
+    event.respondWith(
+      fetch(request).catch(async () =>
+        (await caches.match(request, { ignoreVary: true })) ?? caches.match('./', { ignoreVary: true })),
+    )
     return
   }
   event.respondWith(caches.match(request, { ignoreVary: true }).then((cached) => cached ?? fetch(request)))
