@@ -43,8 +43,7 @@ def ensure_libraries():
     sys.exit(subprocess.run([python, *sys.argv], env=env).returncode)
 
 
-if __name__ == "__main__":
-    ensure_libraries()
+ensure_libraries()
 
 import numpy as np  # noqa: E402
 import soundfile as sf  # noqa: E402
@@ -225,7 +224,20 @@ def stereo_report(audio, rate):
         "vocal_band_correlation": rounded(correlation(*vocal), 2),
         "vocal_band_mono_loss_db": rounded(mono_loss_db(*vocal)),
         "mono_loss_db": rounded(mono_loss_db(left, right)),
+        "left_minus_right_db": rounded(db(np.mean(left ** 2)) - db(np.mean(right ** 2))),
     }
+
+
+def silences(audio, rate, below_db=-45, at_least=0.8):
+    """Stretches where every channel stays under the limit, with their place in the song."""
+    hop = round(rate / 100)
+    count = audio.shape[1] // hop
+    peaks = np.abs(audio[:, :count * hop]).max(axis=0).reshape(count, hop).max(axis=1)
+    quiet = np.concatenate([[False], peaks < 10 ** (below_db / 20), [False]])
+    edges = np.flatnonzero(quiet[1:] != quiet[:-1])
+    return [{"start_s": rounded(start / 100), "end_s": rounded(end / 100),
+             "where": "start" if start == 0 else "end" if end == count else "inside"}
+            for start, end in zip(edges[::2], edges[1::2]) if end - start >= at_least * 100]
 
 
 # ---------- the app's own diagnosis ----------
@@ -310,6 +322,7 @@ def measure(path):
         "crest_factor_db": rounded(peak - db(np.mean(audio.astype(np.float64) ** 2))),
         "peak_to_loudness_db": rounded(true_peak - lufs),
         "clipped_runs": flat_tops(audio),
+        "silences": silences(audio, rate),
         "bands": bands,
         "stereo": stereo_report(audio, rate),
         "app_diagnosis": app_diagnosis(app_tone(audio, rate), lufs, true_peak),
@@ -358,6 +371,12 @@ def smooth_curve(item):
     return centers, np.array(curve) - item["lufs"] - 14
 
 
+def chart_style(plt):
+    plt.rcParams.update({"font.size": 10, "text.color": INK, "axes.labelcolor": MUTED, "axes.edgecolor": GRID,
+                         "xtick.color": MUTED, "ytick.color": MUTED, "figure.facecolor": SURFACE,
+                         "axes.facecolor": SURFACE, "axes.titlelocation": "left", "axes.titlesize": 11})
+
+
 def draw(items, out):
     import librosa
     import matplotlib
@@ -366,9 +385,7 @@ def draw(items, out):
     from matplotlib.colors import LinearSegmentedColormap
     from matplotlib.ticker import MultipleLocator
 
-    plt.rcParams.update({"font.size": 10, "text.color": INK, "axes.labelcolor": MUTED, "axes.edgecolor": GRID,
-                         "xtick.color": MUTED, "ytick.color": MUTED, "figure.facecolor": SURFACE,
-                         "axes.facecolor": SURFACE, "axes.titlelocation": "left", "axes.titlesize": 11})
+    chart_style(plt)
     blues = LinearSegmentedColormap.from_list("blues", BLUES)
     names = ["Before (gốc)", "After (master)"] if len(items) == 2 else [""]
     pair = len(items) == 2

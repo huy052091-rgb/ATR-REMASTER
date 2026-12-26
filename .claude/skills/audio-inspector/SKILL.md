@@ -1,6 +1,6 @@
 ---
 name: audio-inspector
-description: Use when the user asks to "nghe thử", "kiểm tra chất âm", "so sánh file audio", check or compare audio quality, or asks whether a song or master sounds muddy, harsh, distorted, unbalanced or out of phase (đục, chói, vỡ tiếng, lệch pha), for one file or an original/mastered pair.
+description: Use when the user asks to "nghe thử", "kiểm tra chất âm", "so sánh file audio", check or compare audio quality, or asks whether a song or master sounds muddy, harsh, distorted, unbalanced or out of phase (đục, chói, vỡ tiếng, lệch pha). Also use for stems (vocals, no_vocals, Demucs), ducking, pumping, or an instrumental or final render that drops, dips or fluctuates in volume (nhạc nền bị hụt, lúc to lúc nhỏ).
 ---
 
 # Audio Inspector
@@ -8,6 +8,13 @@ description: Use when the user asks to "nghe thử", "kiểm tra chất âm", "s
 Kiểm tra bài nhạc như trong phòng thu bằng số đo và biểu đồ, rồi đề xuất thông số cho ATR-REMASTER.
 
 **Claude không nghe được âm thanh.** Viết "số đo cho thấy", không viết "tôi nghe thấy". Tai của người dùng là phán quyết cuối.
+
+## Chọn script
+
+| Đang có | Chạy |
+|---|---|
+| Một bài, hoặc cặp gốc và master | `audio_inspect.py`, theo Quy trình bên dưới |
+| Stem (vocals, no_vocals), hoặc hỏi về ducking, pumping, nhạc lúc to lúc nhỏ | `stem_inspect.py`, theo mục Kiểm tra stem |
 
 ## Quy trình
 
@@ -56,6 +63,33 @@ Chỉ dùng Whisper và model đã có sẵn trên máy, không tự cài hay t�
 - `harshest_moments` luôn liệt kê vài chỗ sáng nhất, kể cả ở bài ổn. Đó là chỗ nên nghe lại, không phải lỗi. Hi-hat và cymbal cũng nằm trong dải này.
 - Whisper dao động tự nhiên: `same_words_pct` đã xuống 80–89% ở hai cặp chỉ chỉnh rất nhẹ, trong khi số từ và độ tin cậy gần như không đổi. Chỉ nói lời kém rõ khi `lyrics_found_pct` hoặc `mean_word_confidence` cũng giảm rõ; còn lại ghi "không thấy khác biệt rõ". Từ nghe sai trong nhạc không có nghĩa là người nghe không hiểu.
 
+## Kiểm tra stem
+
+```bash
+python3 "$SKILL/scripts/stem_inspect.py" --original GỐC.wav --vocals vocals.wav --no-vocals no_vocals.wav --final FINAL.mp4
+```
+
+Cần ít nhất hai file. Tìm ducking cần `--vocals` và `--no-vocals`; muốn kết luận chắc thì phải có thêm `--original`. Tìm pumping cần `--final` cùng `--original` hoặc `--no-vocals`. Script tự khớp thời gian giữa các file, in JSON và lưu ảnh `/tmp/stem_inspect.png`. Mở ảnh bằng Read trước khi kết luận.
+
+**Ducking** (`ducking.verdict`): nhạc nền bị mất phần dưới giọng khi tách stem.
+
+| Kết quả | Nghĩa | Việc nên làm |
+|---|---|---|
+| `likely_ducking` | mất từ 3 dB dưới giọng | Lỗi do tách, không phải do master. Tách lại bằng model hoặc thiết lập khác, hoặc trộn một ít bản gốc dưới nhạc nền (giọng gốc sẽ lộ ra một chút). Không chữa bằng nén hay loudnorm |
+| `possible_ducking` | mất 2–3 dB, hoặc không có bản gốc nhưng nhạc nền tụt rõ so với chỗ nghỉ giọng bên cạnh | Nghe `worst_segments`, xin thêm bản gốc nếu thiếu |
+| `no_ducking_evidence` | mất dưới 2 dB, hoặc bản phối gốc vốn đã nhường chỗ cho giọng (xem `reason`) | Xem pumping |
+| `insufficient_data` | thiếu dữ liệu, xem `reason` | Nói rõ cần file nào |
+
+- `lost_under_voice_db` là con số chính. Nó so nhạc nền với phần còn lại của bản gốc sau khi trừ năng lượng giọng. Đừng so thẳng nhạc nền với mức của bản gốc: bản gốc to lên khi có giọng, nên lúc nào cũng trông như bị ducking.
+- Demucs tách tốt vẫn mất khoảng 1,2–1,6 dB (đo trên 3 đoạn tách bằng `htdemucs`), nên mức đó không phải lỗi. Các mốc 2 và 3 dB dựa trên số ít mẫu này, chưa đối chiếu bằng tai.
+- Giọng còn sót nhiều trong nhạc nền cũng làm con số này tăng. Nếu nghe nhạc nền vẫn thấy rõ giọng, nguyên nhân có thể là sót giọng chứ không phải hụt nhạc.
+
+**Pumping** (`pumping.verdict`): gain của bản final so với nguồn, từng giây. `steady_gain` là ổn; `slight_gain_movement` là dao động 1,5–3 dB; `likely_pumping` là trên 3 dB, hoặc có chỗ lệch trên 3 dB kéo dài 3 giây (`largest_3s_jump_db`), thường do loudnorm chế độ động, compressor hoặc limiter. Fade và chỗ chủ ý chỉnh âm lượng cũng hiện ra ở đây, nên đối chiếu `worst_moments`. Cách sửa: loudnorm hai lượt với `linear=true`, hoặc master bằng ATR-REMASTER ở −14 LUFS.
+
+**Cờ khác** (`flags`): khoảng lặng trên 0,8 giây giữa bài (ở nhạc nền, đoạn chỉ có giọng cũng hiện ra như vậy), một kênh to hơn kênh kia trên 1,5 dB, True Peak trên −1 dBTP, khác sample rate hay số kênh. Demucs luôn xuất 44,1 kHz, nên stem lệch với bản gốc 48 kHz là bình thường; bản final lệch thì cần hỏi.
+
+Nhận xét theo thứ tự: kết luận, bằng chứng (số và mốc thời gian), nguyên nhân, một cách sửa nhỏ nhất. Thử cách sửa trên đoạn tệ nhất khoảng 15 giây trước khi render lại cả bài.
+
 ## Đề xuất thông số ATR-REMASTER
 
 Bắt đầu từ `auto_fix_settings` của **bản gốc**. Master lại từ bản gốc, không chồng lên file đã master.
@@ -96,4 +130,4 @@ Gửi kèm ảnh biểu đồ. Nhạc của người dùng là riêng tư: khôn
 
 ## Sửa skill
 
-Đổi mốc trong `src/audio/audioAnalyzer.ts` thì sửa `app_tone`, `app_diagnosis` và bảng ở trên theo. Sau khi sửa script, chạy `scripts/test_audio_inspect.py` bằng Python của venv.
+Đổi mốc trong `src/audio/audioAnalyzer.ts` thì sửa `app_tone`, `app_diagnosis` và bảng ở trên theo. Sau khi sửa script, chạy `scripts/test_audio_inspect.py` và `scripts/test_stem_inspect.py` bằng Python của venv.
