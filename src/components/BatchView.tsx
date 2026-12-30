@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { masteredName } from '../audio/master'
 import { needsWork, type BatchItem } from '../batch/batchStore'
 import { useBatch } from '../batch/useBatch'
@@ -17,13 +17,39 @@ const STATUS: Record<BatchItem['status'], { text: string; led: string }> = {
   error: { text: 'text-red-400', led: 'bg-peak' },
 }
 
+// One shared player for the whole queue: starting a song stops the previous one.
+const player = typeof Audio !== 'undefined' ? new Audio() : null
+let playingKey: string | null = null
+const listeners = new Set<() => void>()
+function setPlayingKey(key: string | null) { playingKey = key; listeners.forEach((fn) => fn()) }
+player?.addEventListener('ended', () => setPlayingKey(null))
+
+function usePlayingKey() {
+  const [, force] = useState(0)
+  useEffect(() => { const fn = () => force((n) => n + 1); listeners.add(fn); return () => { listeners.delete(fn) } }, [])
+  return playingKey
+}
+
+function togglePlay(key: string, blob: Blob) {
+  if (!player) return
+  if (playingKey === key) { player.pause(); setPlayingKey(null); return }
+  const url = URL.createObjectURL(blob)
+  player.src = url
+  player.onended = () => URL.revokeObjectURL(url)
+  void player.play()
+  setPlayingKey(key)
+}
+
 function Row({ item, stale }: { item: BatchItem; stale: boolean }) {
   const remove = useBatch((s) => s.remove)
   const { file, status, duration, sourceLufs, result, error } = item
   const { text, led } = STATUS[status]
   const { t, formatLevel } = useI18n()
+  const current = usePlayingKey()
+  const origKey = `${item.id}-orig`
+  const masterKey = `${item.id}-master`
   return (
-    <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-t border-zinc-800/80 py-2.5 first:border-t-0 md:grid-cols-[1fr_13rem_13.5rem_5.5rem]">
+    <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-t border-zinc-800/80 py-2.5 first:border-t-0 md:grid-cols-[1fr_13rem_13.5rem_10rem]">
       <div className="flex min-w-0 items-baseline gap-3">
         <p className="truncate text-sm font-semibold" title={file.name}>{file.name}</p>
         <p className="num text-xs text-zinc-400">{duration === null ? '–:––' : formatTime(duration)}</p>
@@ -44,6 +70,22 @@ function Row({ item, stale }: { item: BatchItem; stale: boolean }) {
         {stale && <p className="text-xs text-zinc-400">{t.stale}</p>}
       </div>
       <div className="flex justify-end gap-1">
+        <button
+          type="button" onClick={() => togglePlay(origKey, file)}
+          aria-label={`${current === origKey ? t.pause : t.play} ${file.name} (A)`} title={`A · ${file.name}`}
+          className={`grid size-10 place-items-center rounded-lg hover:bg-zinc-800 ${current === origKey ? 'text-amber-300' : 'text-zinc-300'}`}
+        >
+          <Icon name={current === origKey ? 'pause' : 'play'} className="size-4" />
+        </button>
+        {result && (
+          <button
+            type="button" onClick={() => togglePlay(masterKey, result.blob)}
+            aria-label={`${current === masterKey ? t.pause : t.play} ${file.name} (B)`} title={`B · ${masteredName(file.name, result.format)}`}
+            className={`grid size-10 place-items-center rounded-lg hover:bg-zinc-800 ${current === masterKey ? 'text-cyan-300' : 'text-zinc-300'}`}
+          >
+            <Icon name={current === masterKey ? 'pause' : 'play'} className="size-4" />
+          </button>
+        )}
         {result && (
           <button
             type="button" onClick={() => downloadBlob(result.blob, masteredName(file.name, result.format))}
