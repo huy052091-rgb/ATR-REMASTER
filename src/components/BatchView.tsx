@@ -20,9 +20,10 @@ const STATUS: Record<BatchItem['status'], { text: string; led: string }> = {
 // One shared player for the whole queue: starting a song stops the previous one.
 const player = typeof Audio !== 'undefined' ? new Audio() : null
 let playingKey: string | null = null
+let playAllQueue: { key: string; blob: Blob }[] = []
+let playAllOn = false
 const listeners = new Set<() => void>()
 function setPlayingKey(key: string | null) { playingKey = key; listeners.forEach((fn) => fn()) }
-player?.addEventListener('ended', () => setPlayingKey(null))
 
 function usePlayingKey() {
   const [, force] = useState(0)
@@ -30,8 +31,29 @@ function usePlayingKey() {
   return playingKey
 }
 
+function playNextInQueue() {
+  const next = playAllQueue.shift()
+  if (!next || !player) { playAllOn = false; setPlayingKey(null); return }
+  const url = URL.createObjectURL(next.blob)
+  player.src = url
+  player.onended = () => { URL.revokeObjectURL(url); playNextInQueue() }
+  void player.play()
+  setPlayingKey(next.key)
+}
+
+function togglePlayAll(items: BatchItem[]) {
+  if (!player) return
+  if (playAllOn) { player.pause(); playAllQueue = []; playAllOn = false; setPlayingKey(null); return }
+  playAllQueue = items.map((item) => item.result
+    ? { key: `${item.id}-master`, blob: item.result.blob }
+    : { key: `${item.id}-orig`, blob: item.file })
+  playAllOn = true
+  playNextInQueue()
+}
+
 function togglePlay(key: string, blob: Blob) {
   if (!player) return
+  playAllQueue = []; playAllOn = false
   if (playingKey === key) { player.pause(); setPlayingKey(null); return }
   const url = URL.createObjectURL(blob)
   player.src = url
@@ -107,6 +129,20 @@ function Row({ item, stale }: { item: BatchItem; stale: boolean }) {
   )
 }
 
+function PlayAllButton({ items }: { items: BatchItem[] }) {
+  const { t } = useI18n()
+  usePlayingKey()
+  return (
+    <button
+      type="button" onClick={() => togglePlayAll(items)} disabled={items.length === 0}
+      className="flex h-10 items-center gap-2 rounded-lg border border-zinc-600 px-4 text-sm font-semibold hover:border-zinc-300 disabled:opacity-40"
+    >
+      <Icon name={playAllOn ? 'pause' : 'play'} className="size-4" />
+      {playAllOn ? t.pause : 'Play all'}
+    </button>
+  )
+}
+
 export function BatchView({ dragging, onPick }: { dragging: boolean; onPick(): void }) {
   const { t } = useI18n()
   const { items, running, stopping, start, stop, clear } = useBatch()
@@ -151,6 +187,7 @@ export function BatchView({ dragging, onPick }: { dragging: boolean; onPick(): v
                 </div>
                 <p role="status" className="num text-sm whitespace-nowrap text-zinc-300">{t.progress(finished, items.length)}</p>
               </div>
+              <PlayAllButton items={items} />
               <button
                 type="button" onClick={clear} disabled={running}
                 className="h-10 rounded-lg px-2 text-sm font-semibold text-zinc-400 hover:text-white disabled:opacity-40"
